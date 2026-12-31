@@ -259,3 +259,9 @@ svg{display:block}.cat{width:100%;height:100%;overflow:visible}
 @media(max-width:350px){.home .two .big{font-size:13px}.home .rk{margin-left:0;padding:1px 5px}.bar{gap:3px}.hearts{gap:2px}.hearts svg{width:22px;height:22px}.bar h1 small{font-size:13px}.tools>button:before{inset:-2px}.coach{height:136px}.coach .say{height:128px;font-size:14px}.tools{gap:6px}.tools>button,.sw button{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
 .ver .get{display:none}.newer .ver .get{display:inline}
+/* saving */
+.card .two2{justify-content:center;justify-items:center}
+#sv{width:50px;align-content:center;gap:1px}#sv svg{width:22px;height:22px}#sv b{font:600 12px/1 Fredoka,sans-serif}#sv.ok{color:#ffe08a}
+.half2{position:absolute;top:-7px;right:-5px;padding:3px 6px;border-radius:10px;background:var(--moon);border:2px solid #fff;color:var(--ink);font:600 12px/1 Fredoka,sans-serif;box-shadow:0 1px 3px #0005}
+.toast{position:fixed;z-index:60;left:50%;top:calc(14px + env(safe-area-inset-top));translate:-50% 0;width:max-content;max-width:calc(100vw - 32px);padding:13px 20px;border-radius:18px;background:#17315f;border:2px dashed #cfe0ff;color:#fff;font:600 16px/1.3 Fredoka,sans-serif;text-align:center;box-shadow:0 8px 20px #0007;pointer-events:none;animation:toast 3.6s both}
+@keyframes toast{0%{opacity:0;transform:translateY(-20px)}8%,88%{opacity:1;transform:none}100%{opacity:0}}

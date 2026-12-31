@@ -21,6 +21,8 @@ Players, their separate saves and the Top Cats scoreboard live only on the devic
 
 Settings > Back up my game makes a code (letters and digits only) that restores one player's game on any device. Codes are checked value by value when read, so a broken or hand-made one can't harm a save.
 
+Every move is saved, half-done boards included; the Save button, the back arrow and the phone's Back all show that and offer a break ("never lose a game" in `site/game.js`, tried by `tools/save-check.js`). Phones give a web page no way to ask anything when the app is swiped away, so nothing may depend on that.
+
 Progress is saved in the browser under `chonkdoku1`: keep that key and the order of `LEVELS`, or old saves break. `ORDER` in `game.js` decides when each level is played: 20 per place, boards 50 to 99 woven between the first 50.
 
 ## Pictures

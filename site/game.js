@@ -6,11 +6,11 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // ---------- saved progress ----------
 const KEY = 'chonkdoku1', WHO = 'chonkdoku-players';
-const VERSION = '2.4'; // shown on the home screen
-const fresh = () => ({ stars: {}, treats: 0, items: [], seen: { pats: 1 }, daily: {}, room: ['biscuit', 'dumpling', 'mochi'], met: [], cur: {}, nap: 0, napw: 0, shown: 0, homes: {}, doors: [], spot: {}, run: 0, v: 2, set: { snd: true, mus: true, auto: false, pat: true, buzz: true } });
+const VERSION = '2.5'; // shown on the home screen
+const fresh = () => ({ stars: {}, treats: 0, items: [], seen: { pats: 1 }, daily: {}, room: ['biscuit', 'dumpling', 'mochi'], met: [], cur: {}, nap: 0, napw: 0, shown: 0, homes: {}, doors: [], spot: {}, run: 0, last: '', v: 2, set: { snd: true, mus: true, auto: false, pat: true, buzz: true } });
 const S = fresh();
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-const write = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const write = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 function load(o) {
   Object.assign(S, fresh()); if (!o) return;
   for (const k in S) if (o[k] != null) S[k] = k === 'set' ? { ...S.set, ...o.set } : o[k];
@@ -23,8 +23,11 @@ function load(o) {
 let P = read(WHO); if (!P || !Array.isArray(P.list) || !P.list.length) P = { now: 0, list: [{ id: '', name: '', cat: 'biscuit' }] };
 const me = () => P.list[P.now] || P.list[0], slot = p => KEY + (p.id && '-' + p.id);
 load(read(slot(me())));
-const save = () => write(slot(me()), S), saveWho = () => write(WHO, P);
-function become(i) { save(); P.now = i; saveWho(); load(read(slot(me()))); save(); }
+// kept = what this page last put in (or took out of) the browser's storage, to notice when the game is also open somewhere else.
+const raw = () => { try { return localStorage.getItem(slot(me())); } catch { return null; } };
+let saveOk = true, kept = raw();
+const save = () => { saveOk = write(slot(me()), S); if (saveOk) kept = raw(); else noSave(); }, saveWho = () => write(WHO, P);
+function become(i) { save(); P.now = i; saveWho(); kept = raw(); load(read(slot(me()))); save(); }
 // Score: every star is 100 points, every Nap Club puzzle is 50.
 const sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0), points = o => o ? (sum(o.stars) + sum(o.daily)) * 100 + (o.napw || 0) * 50 : 0;
 const cpu = (name, pts, base, fur, dark, belly) => ({ name, pts, cpu: 1, cat: { ...CAT[base], fur, dark, belly, art: 'cpu-' + name.toLowerCase().replace(/\W/g, '') } });
@@ -69,7 +72,7 @@ const stars = n => `<div class="stars">${[1, 2, 3].map(i => star(i <= n)).join('
 const treats = n => `<span class="treat">${fish}${n}</span>`;
 // icons are bits of twisted yarn
 const stroke = d => svg(`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="currentColor" stroke-width="4"/><path d="${d}" stroke="#000" stroke-opacity=".26" stroke-width="3.4" stroke-linecap="butt" stroke-dasharray=".9 2.3"/></g>`);
-const ICO = { back: stroke('M20 6L10 16L20 26'), redo: stroke('M25 9A11 11 0 1 0 27 17M26 3V10H19'), undo: stroke('M11 7L5 13L11 19M6 13H20A6 6 0 0 1 20 25H14'), gear: stroke('M5 9H17M25 9H27M5 23H7M15 23H27M21 5V13M11 19V27'), bulb: pic('bulb'),
+const ICO = { back: stroke('M20 6L10 16L20 26'), redo: stroke('M25 9A11 11 0 1 0 27 17M26 3V10H19'), undo: stroke('M11 7L5 13L11 19M6 13H20A6 6 0 0 1 20 25H14'), save: stroke('M6 5H20L27 12V27H5V5ZM11 5V12H19V5M10 27V18H22V27'), gear: stroke('M5 9H17M25 9H27M5 23H7M15 23H27M21 5V13M11 19V27'), bulb: pic('bulb'),
   home: stroke('M4 15L16 5L28 15M8 13V27H24V13'), map: stroke('M7 26C2 16 20 20 16 12C14 7 22 4 26 7'), cat: stroke('M7 27C4 18 5 10 6 5L12 10H20L26 5C27 10 28 18 25 27ZM12 17V18M20 17V18'), room: stroke('M5 27V16A3 3 0 0 1 11 16V20H21V16A3 3 0 0 1 27 16V27ZM9 13V8A3 3 0 0 1 12 5H20A3 3 0 0 1 23 8V13'), book: stroke('M16 8C12 5 7 5 4 6V25C8 24 12 24 16 27C20 24 24 24 28 25V6C25 5 20 5 16 8ZM16 8V26') };
 const HOT = svg('<image href="art/oven.webp" width="32" height="32"/><rect class="fire" x="7" y="15" width="18" height="11" rx="3" fill="#ffe27a"/><g class="steam" fill="none" stroke="#fff6e6" stroke-width="2" stroke-linecap="round"><path d="M10 5Q8 3 10 1T10 -3"/><path d="M16 4Q14 2 16 0T16 -4"/><path d="M22 5Q20 3 22 1T22 -3"/></g>');
 const CRATE = pic('crate'), FOG = pic('fog');
@@ -148,7 +151,7 @@ let screen = 'home', stop = () => {}, freshen = () => {};
 const TABS = [['home', 'Home', ICO.home], ['levels', 'Levels', ICO.map], ['cats', 'Cats', ICO.cat], ['room', 'Room', ICO.room], ['tricks', 'Tricks', ICO.book]];
 function go(to, ...a) {
   document.body.classList.toggle('pats', S.set.pat);
-  stop(); stop = () => {}; Sound.purr(false); over.innerHTML = ''; screen = to; Sound.mood(to === 'room' ? 'room' : 'home');
+  stop(); stop = () => {}; Sound.purr(false); over.innerHTML = ''; screen = to; $('.toast')?.remove(); Sound.mood(to === 'room' ? 'room' : 'home');
   nav.hidden = to === 'play';
   nav.innerHTML = TABS.map(([k, t, i]) => `<button data-go="${k}" class="${k === to ? 'on' : ''}"${k === to ? ' aria-current="page"' : ''}>${i}${t}${k === 'cats' && waiting().length || k === 'levels' && !S.seen.more && gaps() ? '<i class="dot"></i>' : ''}</button>`).join('');
   VIEW[to](...a); freshen();
@@ -177,7 +180,7 @@ function story(list, bg, p, then) {
 }
 function settings() {
   const R = [['mus', 'Music'], ['snd', 'Squishes and meows'], ['auto', 'Auto X: cross out blocked tiles for me'], ['pat', 'Rug patterns: easier to tell colours apart'], ['buzz', 'Buzz on touch (Android)']];
-  modal(`<h2>Settings</h2>${R.map(([k, t]) => `<button class="row ${S.set[k] ? 'on' : ''}" data-a="t" data-k="${k}" role="switch" aria-checked="${S.set[k]}"><span>${t}</span><span class="tog"></span></button>`).join('')}<button class="big quiet" data-a="b">Back up my game</button><p style="font-size:15px">Your game saves by itself on this device. A backup lets you move it or get it back.</p><button class="big moon" data-a="x">Done</button><button data-a="r" style="min-height:44px;font-weight:600;color:#a33">Start the whole game again</button>`, {
+  modal(`<h2>Settings</h2>${R.map(([k, t]) => `<button class="row ${S.set[k] ? 'on' : ''}" data-a="t" data-k="${k}" role="switch" aria-checked="${S.set[k]}"><span>${t}</span><span class="tog"></span></button>`).join('')}<button class="big quiet" data-a="b">Back up my game</button><p style="font-size:15px">Your game saves by itself on this device, even in the middle of a puzzle. A backup lets you move it or get it back.</p><button class="big moon" data-a="x">Done</button><button data-a="r" style="min-height:44px;font-weight:600;color:#a33">Start the whole game again</button>`, {
     x: shut, b: backup, t: b => { const k = b.dataset.k; S.set[k] = !S.set[k]; save(); b.classList.toggle('on'); b.setAttribute('aria-checked', S.set[k]); document.body.classList.toggle('pats', S.set.pat); Sound.tap(); },
     r: () => modal(`<div class="face">${catSVG('bean')}</div><h2>Start over?</h2><p>This clears every star, cat and piece of furniture for ${esc(me().name || 'you')}. Other players keep theirs.</p><button class="big moon" data-a="n">Keep my cats</button><button class="big quiet" data-a="y">Start over</button>`, { n: shut, y: () => { load(null); save(); go('home'); } }) });
 }
@@ -248,7 +251,7 @@ function restore(back) {
 }
 function players() {
   modal(`<h2>Who's playing?</h2><div class="who2">${P.list.map((p, i) => `<button data-a="p" data-i="${i}" class="${i === P.now ? 'on' : ''}"><span>${face(p.cat)}</span><b>${esc(p.name || 'You')}</b><small>${points(i === P.now ? S : read(slot(p))).toLocaleString()} points</small></button>`).join('')}${P.list.length < 8 ? `<button data-a="new" class="add"><span>${stroke('M16 6V26M6 16H26')}</span><b>New player</b><small>Own save spot</small></button>` : ''}</div><button data-a="edit" class="plain">Change my name or cat</button>`, {
-    p: b => { const i = +b.dataset.i; if (i !== P.now) become(i); Sound.meow(voice(me().cat)); if (!me().name) return naming(i, true); go('home'); const e = $('#me'); if (e) { const [x, y] = mid(e); shout(`Hi, ${me().name}!`, x + 40, y + 60, 28); burst(x, y, 'star', 8); } },
+    p: b => { const i = +b.dataset.i; if (i !== P.now) become(i); Sound.meow(voice(me().cat)); if (!me().name) return naming(i, true); go('home'); const e = $('#me'); if (e) { const [x, y] = mid(e); shout(`Hi, ${me().name}!`, x + 40, y + 60, 28); burst(x, y, 'star', 8); } later(() => { if (screen === 'home') welcomeBack(); }, 900); },
     new: () => naming(P.list.length), edit: () => naming(P.now) });
 }
 function naming(i, first) {
@@ -270,17 +273,25 @@ const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1)
 const dayNo = k => { const [y, m, d] = k.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
 const dailyOf = k => { const n = dayNo(k), dow = (n + 3) % 7, w = Math.floor((n + 3) / 7); return DAILY[(w % 52) * 7 + dow]; };
 
+// ---------- half-done puzzles ----------
+// S.cur holds every board with something on it, S.last the one played most recently.
+const begun = k => { const c = S.cur[k]; return !!c && (c.marks.length > 0 || c.hearts < 3 || c.cats.length > puzzleFor(k).giv.length); };
+const saved = () => S.last && begun(S.last) ? S.last : '';
+const seated = k => { const p = puzzleFor(k), c = S.cur[k]; return `${c.cats.length} of ${p.n} cats seated`; };
+const nameOf = k => k[0] === 'l' ? `${CH[POS[+k.slice(1)] / STAGE | 0].name}, level ${POS[+k.slice(1)] % STAGE + 1}` : k[0] === 'd' ? k.slice(1) === today() ? 'today\'s puzzle' : 'a daily puzzle' : 'a Nap Club puzzle';
+const napsOn = () => Object.keys(S.cur).filter(k => k[0] === 'n' && begun(k)).sort((a, b) => (S.cur[b].at || 0) - (S.cur[a].at || 0));
+
 const VIEW = {
   home() {
-    const d = front(), over100 = d >= ALL, gap = over100 ? gapFrom() : -1, all = over100 && gap < 0, L = over100 ? Math.max(gap, 0) : d, td = today(), pals = (S.room.length ? S.room : ['biscuit']).slice(0, 3);
+    const d = front(), over100 = d >= ALL, gap = over100 ? gapFrom() : -1, all = over100 && gap < 0, L = over100 ? Math.max(gap, 0) : d, td = today(), pals = (S.room.length ? S.room : ['biscuit']).slice(0, 3), on = saved();
     const hung = (n, x, y, w, h, c = '') => `<g class="cl ${c}"><path d="M${x} -20V${y + h * .3}" stroke="#e8f1ff" stroke-width="1.200"/><image href="art/${n}.webp" x="${x - w / 2}" y="${y}" width="${w}" height="${h}"/></g>`;
     app.innerHTML = `<section class="page home"><svg class="sky" viewBox="0 0 400 700" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${hung('star', 112, 196, 26, 26)}${hung('star', 306, 168, 30, 30, 'b')}${hung('star', 40, 300, 22, 22, 'b')}${hung('star', 364, 318, 24, 24)}${hung('cloud', 66, 214, 88, 38, 'b')}${hung('cloud', 336, 232, 96, 42)}</svg>
       <header><h1><img src="art/title.webp" alt="Chonkdoku" width="350" height="64"></h1><p>${over100 ? 'Case closed. The moon is a cat.' : 'Who took a bite out of the moon?'}</p></header>
       <div class="top"><button class="chipme" id="me" aria-label="Change player"><span>${face(me().cat, { s: 1 })}</span>${esc(me().name || 'You')}</button><button class="gear" aria-label="Settings">${ICO.gear}</button><div class="orb"><div class="halo"></div>${moon(d / ALL)}</div></div>
       <div class="roof"><div class="city" aria-hidden="true"></div>${pals.map((id, i) => `<div class="r" data-p="${id}" style="left:${[8, 38, 68][i]}%">${catSVG(id)}</div>`).join('')}</div>
-      <div class="act"><button class="big sheen" id="play"><i class="bt"></i><i class="bt"></i>${all ? 'Nap Club' : d ? 'Keep going' : 'Play'}<small>${all ? 'Endless new puzzles' : `${CH[L / STAGE | 0].name}, level ${L % STAGE + 1}`}</small></button>
+      <div class="act"><button class="big sheen" id="play"><i class="bt"></i><i class="bt"></i>${on ? 'Carry on' : all ? 'Nap Club' : d ? 'Keep going' : 'Play'}<small>${on ? `${nameOf(on)[0].toUpperCase() + nameOf(on).slice(1)}: ${S.cur[on].cats.length} of ${puzzleFor(on).n} cats` : all ? 'Endless new puzzles' : `${CH[L / STAGE | 0].name}, level ${L % STAGE + 1}`}</small></button>
       <div class="two"><button class="big moon" id="day">Daily${S.daily[td] ? ' done' : ''}</button><button class="big quiet" data-go="scores">Top Cats <span class="rk">#${rankOf()}</span></button></div><p class="ver">Version ${VERSION}<span class="get"> · getting the new one...</span></p></div></section>`;
-    $('.gear').onclick = settings; $('#me').onclick = players; $('#play').onclick = () => all ? go('daily') : enter(ORDER[L]); $('#day').onclick = () => go('daily');
+    $('.gear').onclick = settings; $('#me').onclick = players; $('#play').onclick = () => on ? play(on) : all ? go('daily') : enter(ORDER[L]); $('#day').onclick = () => go('daily');
     $$('.r').forEach(e => e.onpointerdown = () => poke(e, e.dataset.p));
     const t = setInterval(() => { const e = pick($$('.r')); if (e) { e.classList.remove('k', 'idle'); void e.offsetWidth; e.classList.add('k', 'idle'); e.style.inset = ''; } }, 2600); stop = () => clearInterval(t);
     // a hint of depth: the sky and moon lean away from the finger
@@ -288,7 +299,7 @@ const VIEW = {
   },
   levels() {
     const d = front(), more = gaps(); if (more && !S.seen.more) { S.seen.more = 1; save(); $('#nav .dot')?.remove(); }
-    app.innerHTML = `<section class="page" style="padding-bottom:0"><h1 style="font-size:32px">Levels</h1><p style="margin:6px 0 18px">${Object.values(S.stars).reduce((a, b) => a + b, 0)} of ${ALL * 3} stars</p>${more ? `<p class="extra">New! ${more} more ${more === 1 ? 'level is' : 'levels are'} waiting in places you've already been. Look for the red dots.</p>` : ''}${CH.map((c, i) => d >= i * STAGE ? `<div class="chap" style="${SCENES.css(c.key)}"><h2>${c.name}</h2><p>${c.twist}</p><div class="lv">${[...Array(STAGE)].map((_, j) => { const n = i * STAGE + j, id = ORDER[n], st = S.stars[id]; return `<button data-l="${id}" class="${n === d ? 'now' : n > d ? 'no' : st ? '' : 'gap'}" ${n > d ? 'disabled' : ''} aria-label="Level ${j + 1}${n < d && !st ? ', new' : ''}">${j + 1}${st ? stars(st) : n < d ? '<em class="nu"></em>' : ''}</button>`; }).join('')}</div></div>` : `<div class="chap shut" style="background-color:${i % 2 ? '#173a73' : '#1d4583'}"><div class="sh">${catSVG(c.by)}</div><div><h2>Not open yet</h2><p style="margin:4px 0 0">${c.teaser} Finish ${CH[i - 1].name} to go there.</p></div></div>`).join('')}</section>`;
+    app.innerHTML = `<section class="page" style="padding-bottom:0"><h1 style="font-size:32px">Levels</h1><p style="margin:6px 0 18px">${Object.values(S.stars).reduce((a, b) => a + b, 0)} of ${ALL * 3} stars</p>${more ? `<p class="extra">New! ${more} more ${more === 1 ? 'level is' : 'levels are'} waiting in places you've already been. Look for the red dots.</p>` : ''}${CH.map((c, i) => d >= i * STAGE ? `<div class="chap" style="${SCENES.css(c.key)}"><h2>${c.name}</h2><p>${c.twist}</p><div class="lv">${[...Array(STAGE)].map((_, j) => { const n = i * STAGE + j, id = ORDER[n], st = S.stars[id], half = begun('l' + id); return `<button data-l="${id}" class="${n === d ? 'now' : n > d ? 'no' : st ? '' : 'gap'}" ${n > d ? 'disabled' : ''} aria-label="Level ${j + 1}${n < d && !st ? ', new' : ''}${half ? ', saved, ' + seated('l' + id) : ''}">${j + 1}${st ? stars(st) : n < d && !half ? '<em class="nu"></em>' : ''}${half ? `<em class="half2">${S.cur['l' + id].cats.length}/${LEVELS[id][0]}</em>` : ''}</button>`; }).join('')}</div></div>` : `<div class="chap shut" style="background-color:${i % 2 ? '#173a73' : '#1d4583'}"><div class="sh">${catSVG(c.by)}</div><div><h2>Not open yet</h2><p style="margin:4px 0 0">${c.teaser} Finish ${CH[i - 1].name} to go there.</p></div></div>`).join('')}</section>`;
     $$('[data-l]').forEach(b => b.onclick = () => enter(+b.dataset.l));
     $('.now')?.scrollIntoView({ block: 'center' });
   },
@@ -299,12 +310,12 @@ const VIEW = {
     const cells = [...Array(len)].map((_, i) => { const k = today(new Date(y, m, i + 1)); return `<button data-d="${k}" class="${k === td ? 'td' : k > td ? 'fut' : ''}" ${k > td ? 'disabled' : ''} aria-label="${k}${S.daily[k] ? ', done' : ''}">${S.daily[k] ? pic('paw') : i + 1}</button>`; }).join('');
     app.innerHTML = `<section class="page"><h1 style="font-size:32px">Daily puzzle</h1><p style="margin-top:6px">A new one every day, easy on Monday and tough by Sunday. Missed one? It waits for you.</p><h2 style="font-size:21px;margin-top:20px">${first.toLocaleDateString(undefined, { month: 'long' })}</h2>
       <div class="cal">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<span>${x}</span>`).join('')}${'<span></span>'.repeat(pad)}${cells}</div>
-      <button class="big" id="go">${S.daily[td] ? 'Play today again' : 'Play today'}<small>${7 - total % 7} more paw ${total % 7 === 6 ? 'stamp' : 'stamps'} for 30 bonus treats</small></button>
+      <button class="big" id="go">${begun('d' + td) ? 'Carry on with today' : S.daily[td] ? 'Play today again' : 'Play today'}<small>${7 - total % 7} more paw ${total % 7 === 6 ? 'stamp' : 'stamps'} for 30 bonus treats</small></button>
       <div style="margin-top:32px"><h2 style="font-size:24px">Nap Club</h2><p style="margin-top:4px">${open ? 'Endless new puzzles. Pick a size.' : 'Endless new puzzles. Opens when you finish the Blanket Fort.'}</p>
-      <div class="seg">${[[8, 'Big'], [9, 'Bigger'], [10, 'Chonky']].map(([n, t]) => `<button data-n="${n}" class="${n === size ? 'on' : ''}" ${open ? '' : 'disabled'}>${t}</button>`).join('')}</div><button class="big quiet" id="nap" ${open ? '' : 'disabled'}>Play a surprise puzzle</button></div></section>`;
+      <div class="seg">${[[8, 'Big'], [9, 'Bigger'], [10, 'Chonky']].map(([n, t]) => `<button data-n="${n}" class="${n === size ? 'on' : ''}" ${open ? '' : 'disabled'}>${t}</button>`).join('')}</div>${napsOn().map(k => `<button class="big sv2" data-k="${k}" style="margin-bottom:12px">Carry on<small>${seated(k)}</small></button>`).join('')}<button class="big quiet" id="nap" ${open ? '' : 'disabled'}>Play a ${napsOn().length ? 'new ' : ''}surprise puzzle</button></div></section>`;
     $$('[data-d]').forEach(b => b.onclick = () => play('d' + b.dataset.d)); $('#go').onclick = () => play('d' + td);
     $$('[data-n]').forEach(b => b.onclick = () => { S.napSize = size = +b.dataset.n; $$('[data-n]').forEach(x => x.classList.toggle('on', x === b)); Sound.tap(); });
-    $('#nap').onclick = () => play(`n${size}.${++S.nap}.${Math.random() * 1e9 | 0}`);
+    $$('.sv2').forEach(b => b.onclick = () => play(b.dataset.k)); $('#nap').onclick = () => play(`n${size}.${++S.nap}.${Math.random() * 1e9 | 0}`);
   },
   cats() {
     const have = owned().map(c => c.id), open = ROOMS.filter(m => isOpen(m.id)), knock = waiting()[0], secret = CATS.filter(c => c.how);
@@ -489,8 +500,9 @@ function puzzleFor(key) {
 }
 const list = (a, f) => a.map(f).join('').replace(/, ([^,]*)$/, ' and $1');
 
+let pause = () => {};
 function play(key, before) {
-  stop(); over.innerHTML = ''; nav.hidden = true; screen = 'play';
+  stop(); over.innerHTML = ''; nav.hidden = true; screen = 'play'; S.last = key;
   const lv = key[0] === 'l' ? +key.slice(1) : -1, nth = lv < 0 ? -1 : POS[lv], p = puzzleFor(key), n = p.n, N = n * n, g = Engine.geo(n), sol = new Set(p.sol.map((c, r) => r * n + c));
   const R = Engine.rng(N * 7 + p.sol.reduce((a, b) => a * 9 + b, 1)), pool = owned().filter(c => c.id !== 'luna').map(c => c.id).sort(() => R() - .5), who = r => pool[r % pool.length];
   const ch = lv >= 0 ? nth / STAGE | 0 : -1, bg = ch >= 0 ? CH[ch].bg : key[0] === 'd' ? '#6f3d58' : '#24625f', place = ch >= 0 ? CH[ch].key : key[0] === 'd' ? 'daily' : 'nap';
@@ -501,10 +513,14 @@ function play(key, before) {
   const auto = () => S.set.auto;
   const foggy = c => p.fog.includes(c) && !cats.has(c) && !g.nb[c].some(d => cats.has(d));
   const blocked = c => p.hot.includes(c) || c in p.cr;
-  const keep = () => { S.cur[key] = { cats: [...cats], marks: [...marks], hearts, asked }; for (const k in S.cur) if (k !== key && k[0] !== 'l') delete S.cur[k]; save(); };
+  const keep = () => { S.cur[key] = { cats: [...cats], marks: [...marks], hearts, asked, at: Date.now() };
+    // levels are all kept; of the endless ones, the newest few
+    for (const [t, most] of [['d', 14], ['n', 3]]) Object.keys(S.cur).filter(k => k[0] === t).sort((a, b) => (S.cur[b].at || 0) - (S.cur[a].at || 0)).slice(most).forEach(k => delete S.cur[k]);
+    save(); if (saveOk) { const b = $('#sv'); b.classList.add('ok'); b.lastChild.textContent = 'Saved'; clearTimeout(okT); okT = later(() => { b.classList.remove('ok'); b.lastChild.textContent = 'Save'; }, 1600); } };
+  let okT;
   const title = lv >= 0 ? `Level ${nth % STAGE + 1}` : key[0] === 'd' ? 'Daily puzzle' : 'Nap Club';
   const sub = key[0] === 'd' ? new Date(...key.slice(1).split('-').map((x, i) => +x - (i === 1))).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : lv >= 0 ? CH[ch].name : 'A surprise puzzle';
-  app.innerHTML = `<section class="page play" style="${SCENES.css(place)}">${SCENES.art(place)}<div class="bar"><button class="ic" id="bk" aria-label="Back">${ICO.back}</button><h1>${title}<small>${sub}${n > 8 ? `<span id="ct"></span>` : ''}</small></h1><div class="hearts"></div><button class="ic" id="st" aria-label="Settings">${ICO.gear}</button></div>
+  app.innerHTML = `<section class="page play" style="${SCENES.css(place)}">${SCENES.art(place)}<div class="bar"><button class="ic" id="bk" aria-label="Back">${ICO.back}</button><h1>${title}<small>${sub}${n > 8 ? `<span id="ct"></span>` : ''}</small></h1><div class="hearts"></div><button class="ic" id="sv" aria-label="Save and take a break">${ICO.save}<b>Save</b></button></div>
     <div class="crew ${n > 8 ? 'many' : ''}">${[...Array(n)].map((_, r) => `<div data-r="${r}" style="${rug(r)}">${catSVG(who(r), { s: 1 })}</div>`).join('')}</div>
     <div class="stage"><div class="board" style="--n:${n}"><div class="grid">${[...Array(N)].map((_, c) => `<div class="c" data-i="${c}" style="${pos(c, n)}"><u></u><i></i></div>`).join('')}</div></div></div>
     <div class="coach"><div class="who">${catSVG(ch > 0 ? CH[ch].by : 'pudge')}</div><div class="say" role="status"></div></div>
@@ -603,7 +619,7 @@ function play(key, before) {
   }
   const cheer = (h, solo) => { const [x, y] = mid(board); if (solo) { shout(trick(h) ? 'Trick done!' : 'You got it!', x, y, 34); burst(x, y, 'star', 10); Sound.yay(4); } say(trick(h) ? `Nice! That trick is called <b>${trick(h)}</b>. It works in Sudoku too.` : 'Spot on!'); };
   const IDLE = [['Every rug gets one cat. So does every row and column.', 'Cats never touch, not even at the corners.'], ['Sleeping cats are already in the right place.', 'Hot ovens are no good for sitting on. Tiny rugs are the best place to start.'], ['The number counts cats touching the crate, corners too.', 'A crate that says 0? Lovely. X\'s all round.'], ['You can still use rows and columns in the fog.', 'Fog clears around every cat you seat.'], ['Take it one trick at a time.', 'Stuck? Find the rug with the fewest free tiles.']];
-  function idleSay() { say(pick(lv >= 0 ? IDLE[ch] : IDLE[4])); }
+  function idleSay() { say(Math.random() < .2 ? 'Need a break? Tap Save. I\'ll keep your spot warm.' : pick(lv >= 0 ? IDLE[ch] : IDLE[4])); }
   function put(c) {
     if (over_ || cats.has(c) || blocked(c)) return;
     clearHint();
@@ -641,9 +657,14 @@ function play(key, before) {
   const ahead1 = () => { let m = nth + 1; if (firstWin) while (m < front() && S.stars[ORDER[m]]) m++; return m < ALL ? m : gapFrom(); };
   let firstWin = false;
   const leave = () => go(lv >= 0 ? 'levels' : 'daily');
+  // The Save button, the back arrow and the phone's own Back all come here.
+  pause = () => {
+    if (over_ || over.innerHTML) return; if (undo.length || begun(key)) keep(); if (!saveOk) { told = false; return noSave(); } Sound.click('undo');
+    modal(`<div class="face">${catSVG(ch > 0 ? CH[ch].by : 'pudge', { sleep: true })}</div><h2>Your game is saved!</h2><p>${begun(key) ? `${seated(key)}, ${hearts} ${hearts === 1 ? 'heart' : 'hearts'} left. It will be right here when you come back.` : 'Your stars, cats and treats are all safe.'}</p><button class="big" data-a="x">Keep playing</button><button class="big moon" data-a="h">Stop for now</button><div class="two2"><button class="plain" data-a="l">${lv >= 0 ? 'Other levels' : 'Other puzzles'}</button><button class="plain" data-a="s">Settings</button></div>`, { x: shut, h: () => { go('home'); toast('Saved! You can close the game now.'); }, l: leave, s: settings });
+  };
   function win() {
     const wasPts = points(S), wasBoard = ranking(wasPts); firstWin = lv >= 0 && !S.stars[lv];
-    over_ = true; delete S.cur[key];
+    over_ = true; delete S.cur[key]; S.last = '';
     const st = 1 + (hearts === 3) + !asked; let earn = 2, bonus = '';
     if (lv >= 0) { const b = S.stars[lv] || 0; if (!b) earn = 5 + st * 5; else if (st > b) earn = (st - b) * 5; S.stars[lv] = Math.max(b, st); }
     else if (key[0] === 'd') { const k = key.slice(1); if (!S.daily[k]) { earn = 15; S.daily[k] = st; if (Object.keys(S.daily).length % 7 === 0) { earn += 30; bonus = 'Seven paw stamps! 30 extra treats.'; } } }
@@ -716,7 +737,7 @@ function play(key, before) {
     if (!marks.size && cats.size === p.giv.length && hearts === 3) return say('This board is already fresh. Go for it!');
     keep(); const was = S.cur[key]; delete S.cur[key]; save(); Sound.sweep(); buzz([10, 30, 10, 30, 10]); play(key, was);
   };
-  $('#hi').onclick = help; $('#bk').onclick = leave; $('#st').onclick = settings;
+  $('#hi').onclick = help; $('#bk').onclick = () => begun(key) ? pause() : leave(); $('#sv').onclick = () => pause();
   $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; $$('[data-m]').forEach(x => x.classList.toggle('on', x === b)); Sound.click('switch'); say(mode === 'cat' ? 'Now one tap seats a cat. Careful!' : 'Tap or drag for X\'s. Double-tap for a cat.'); });
   autoPaws(); redraw();
   const t = setInterval(() => { const k = pick($$('.k', board)); if (!k || over_) return; const a = Math.random() < .6 ? 'blink' : 'idle'; k.classList.add(a); later(() => k.classList.remove(a), 750); }, 1500);
@@ -746,13 +767,40 @@ function gift(c, then) {
   } });
 }
 
-window.addEventListener('pagehide', save);
+// ---------- never lose a game ----------
+// Everything is saved as it happens. This part makes that visible, and catches the ways out of a puzzle.
+const elsewhere = () => saveOk && raw() !== kept, parting = () => { if (!elsewhere()) save(); }; // an old forgotten tab must not overwrite a newer game
+window.addEventListener('pagehide', parting);
+document.addEventListener('visibilitychange', () => { if (document.hidden) parting(); else if (elsewhere()) location.reload(); });
+// Only when the browser refuses to save would closing really lose something: then, and only then, ask first (computers show this, phones don't).
+window.addEventListener('beforeunload', e => { if (!saveOk) e.preventDefault(); });
+let told = false;
+function noSave() {
+  if (told) return; told = true;
+  setTimeout(() => modal(`<div class="face">${catSVG('bean')}</div><h2>I can't save here!</h2><p>This might be a private window, or the device might be full. Get a backup code before you close the game.</p><button class="big" data-a="b">Get my code</button><button class="big quiet" data-a="x">Keep playing</button>`, { b: backup, x: shut }), 900);
+}
+if (!/Firefox/.test(navigator.userAgent)) try { navigator.storage?.persist?.().catch(() => {}); } catch {} // ask the browser not to tidy the save away (Firefox would show a question)
+// The phone's Back button or swipe: closes a pop-up, stops a puzzle with its spot saved, goes home, and only then leaves.
+let armed = false;
+if (window === top) {
+  try { armed = history.state?.chonk === 1; } catch {}
+  document.addEventListener('click', () => { if (!armed) try { history.pushState({ chonk: 1 }, ''); armed = true; } catch {} }, true);
+  window.addEventListener('popstate', () => { armed = false;
+    if (over.innerHTML) { $('[data-a=x]', over)?.click(); return; }
+    if (screen === 'play') pause(); else if (screen !== 'home') go('home'); else toast('All saved! Press back again to leave.'); });
+}
+function toast(t) { $('.toast')?.remove(); const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.textContent = t; document.body.append(e); setTimeout(() => e.remove(), 3600); }
+// Opening the game with a puzzle half done: say it's still there.
+function welcomeBack() {
+  const k = saved(); if (!k || over.innerHTML) return;
+  modal(`<div class="face poke wb">${face(me().cat)}</div><h2>Welcome back!</h2><p>I saved your spot in <b>${nameOf(k)}</b>.<br>${seated(k)}.</p><button class="big" data-a="go">Carry on</button><button class="big quiet" data-a="x">Not now</button>`, { go: () => play(k), x: shut });
+}
 // ---------- updates ----------
 // Look for a new version on every load, and again when the app comes back to the front. The new one downloads beside
 // the old one, then the page reloads by itself, but only from the home screen: never in the middle of a puzzle or a name.
 if ('serviceWorker' in navigator && (location.hostname.endsWith('.github.io') || location.search === '?sw')) (async () => {
   const sw = navigator.serviceWorker, had = !!sw.controller; let ready = false, last = 0, reg;
-  const calm = () => screen === 'home' && (!over.innerHTML || !!$('.who2', over));
+  const calm = () => screen === 'home' && saveOk && (!over.innerHTML || !!$('.who2,.wb', over));
   freshen = () => { if (!ready || !calm()) return; ready = false; save(); try { sessionStorage.setItem('chonkdoku-new', '1'); } catch {} location.reload(); };
   sw.addEventListener('controllerchange', () => { if (had) { ready = true; freshen(); } });
   setInterval(() => freshen(), 1000); // a closed pop-up is a good moment too
@@ -769,7 +817,7 @@ const hot = window.claude && window.claude.hot;
 function boot(d) {
   if (d && d.S && !read(slot(me()))) { load(d.S); if (d.P) P = d.P; }
   go('home');
-  if (!me().name) naming(P.now, true); else if (P.list.length > 1 && !(d && d.S)) players();
+  if (!me().name) naming(P.now, true); else if (P.list.length > 1 && !(d && d.S)) players(); else welcomeBack();
   try { if (sessionStorage.getItem('chonkdoku-new')) { sessionStorage.removeItem('chonkdoku-new'); later(() => shout('All new!', innerWidth / 2, innerHeight * .4, 36), 500); } } catch {}
 }
 if (hot && hot.snapshot) hot.snapshot(() => ({ S, P }));
