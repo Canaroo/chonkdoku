@@ -22,3 +22,4 @@ Progress is saved in the browser under `chonkdoku1`: keep that key and the level
 ## Hosting
 
 Every push to `main` checks the puzzles and publishes `site/` to GitHub Pages (`.github/workflows/pages.yml`). Keep file paths relative, because the game lives in a sub-folder. Add any new file to the list in `site/sw.js` so it works offline.
+- The version on the home screen is `VERSION` at the top of `site/game.js`; change it there for a new release.

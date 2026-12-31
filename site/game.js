@@ -6,6 +6,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // ---------- saved progress ----------
 const KEY = 'chonkdoku1', WHO = 'chonkdoku-players';
+const VERSION = '1.0'; // shown on the home screen
 const fresh = () => ({ stars: {}, treats: 0, items: [], seen: { pats: 1 }, daily: {}, room: ['biscuit', 'dumpling', 'mochi'], met: [], cur: {}, nap: 0, napw: 0, shown: 0, v: 2, set: { snd: true, mus: true, auto: false, pat: true, buzz: true } });
 const S = fresh();
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -259,7 +260,7 @@ const VIEW = {
       <g class="smoke" fill="#e9f4ef"><circle cx="318" cy="386" r="6"/><circle cx="318" cy="386" r="5"/><circle cx="318" cy="386" r="4"/></g><path d="M276 560V442L326 402L376 442V560Z" fill="#1f5a5e"/><path d="M268 446L326 398L384 446L376 452L326 411L276 452Z" fill="#2a7072"/><rect x="311" y="388" width="14" height="22" fill="#1f5a5e"/><path d="M288 462H364V472Q358 480 351 472Q345 480 338 472Q332 480 326 472Q320 480 313 472Q307 480 301 472Q294 480 288 472Z" fill="#d9786a"/>
       <g fill="#ffd97a">${win(80, 436)}${win(95, 436, 10, 15, 3)}${win(28, 452, 12, 15, 5)}${win(319, 428, 15, 17, 2)}${win(287, 446, 11, 13, 4)}${win(355, 446, 11, 13, 1.500)}${win(-200, 445)}${win(-108, 465)}${win(414, 452, 12, 15, 2)}${win(524, 445)}</g></g></svg><svg class="tiles" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14Q200 -8 400 14V60H0Z" fill="#7c3f4c"/><path d="M0 14Q200 -8 400 14" fill="none" stroke="#b9606a" stroke-width="6"/></svg>${pals.map((id, i) => `<div class="r" data-p="${id}" style="left:${[8, 38, 68][i]}%">${catSVG(id)}</div>`).join('')}</div>
       <div class="act"><button class="big sheen" id="play">${all ? 'Nap Club' : d ? 'Keep going' : 'Play'}<small>${all ? 'Endless new puzzles' : `${CH[L / 10 | 0].name}, level ${L % 10 + 1}`}</small></button>
-      <div class="two"><button class="big moon" id="day">Daily${S.daily[td] ? ' done' : ''}</button><button class="big quiet" data-go="scores">Top Cats <span class="rk">#${rankOf()}</span></button></div></div></section>`;
+      <div class="two"><button class="big moon" id="day">Daily${S.daily[td] ? ' done' : ''}</button><button class="big quiet" data-go="scores">Top Cats <span class="rk">#${rankOf()}</span></button></div><p class="ver">Version ${VERSION}</p></div></section>`;
     $('.gear').onclick = settings; $('#me').onclick = players; $('#play').onclick = () => all ? go('daily') : enter(L); $('#day').onclick = () => go('daily');
     $$('.r').forEach(e => e.onpointerdown = () => poke(e, e.dataset.p));
     const t = setInterval(() => { const e = pick($$('.r')); if (e) { e.classList.remove('k', 'idle'); void e.offsetWidth; e.classList.add('k', 'idle'); e.style.inset = ''; } }, 2600); stop = () => clearInterval(t);
