@@ -13,12 +13,12 @@ def save(im,name,q=82): im.save(OUTD+name+'.webp',quality=q,method=6,alpha_quali
 
 # ---------- cats: a body in two sizes, and the eyes on their own so they can blink ----------
 def eyes(C,c,ox,oy,mode):
-    P=lambda d,w,col,sh=.3:[rope(C,p,w,col,sh) for p in poly(d,ox,oy)]; dark=c['id'] in('bean','wobbles','maestro','peek') ; ink='#fff0c4' if dark else INK; e=mode or c['eye']
+    P=lambda d,w,col,sh=.3:[rope(C,p,w,col,sh) for p in poly(d,ox,oy)]; dark=c['id'] in('bean','wobbles','maestro','peek') ; dark=dark or c.get('light'); ink='#fff0c4' if dark else INK; e=mode or c['eye']
     for x,d in((37,1),(63,-1)):
         E=lambda r,col,hl=1,dx=0,dy=0: bead(C,ox+x+dx,oy+40+dy,r,col,hl)
         if e=='closed' or e=='wink' and x==63: P(f'M{x-6} 39.500Q{x} 45.500 {x+6} 39.500' if e=='closed' else f'M{x-6} 41.500Q{x} 35 {x+6} 41.500',2.9,ink)
-        elif e=='sleepy': P(f'M{x-6.5} 41Q{x} 34.500 {x+6.5} 41',2.8,INK); P(f'M{x-3.5} 43.500Q{x} 46 {x+3.5} 43.500',1.6,INK)
-        elif e=='happy': P(f'M{x-6.5} 42Q{x} 33 {x+6.5} 42',2.9,INK)
+        elif e=='sleepy': P(f'M{x-6.5} 41Q{x} 34.500 {x+6.5} 41',2.8,ink if c.get('light') else INK); P(f'M{x-3.5} 43.500Q{x} 46 {x+3.5} 43.500',1.6,ink if c.get('light') else INK)
+        elif e=='happy': P(f'M{x-6.5} 42Q{x} 33 {x+6.5} 42',2.9,ink if c.get('light') else INK)
         elif e=='square': piece(C,F(C,rr(ox+x-6,oy+34,12,12,2)),'#24323c','felt',R=2,drop=.3,sh=.25,fuzz=.2); piece(C,F(C,rr(ox+x-3.6,oy+36,4,4,.6)),'#ffffff','felt',R=1,drop=0,sh=.1,fuzz=0)
         elif e=='shades':
             if x==37: rope(C,pt([[ox+24,oy+36],[ox+76,oy+36]]),2.6,'#2b2a3c')
@@ -26,7 +26,9 @@ def eyes(C,c,ox,oy,mode):
         elif e=='grump': E(5.6,'#ffe39a',0,0,1); E(3.3,'#241722',1,0,1.4); P(f'M{x-d*7} 32.500L{x+d*7} 37',3.4,'#4a2a22')
         elif e=='blue': E(6.6,'#3f8fd0',0); E(4,'#241722')
         elif e=='star': E(6.8,'#241722',0); piece(C,F(C,poly(STAR,ox+x-5.4,oy+34.3,.34)),'#ffe27a','felt',R=1.5,drop=.3,sh=.2,fuzz=.2)
-        elif dark: E(6.1,'#ffe9a6',0); E(3.7,'#241722')
+        elif dark:
+            r=6.7 if c.get('light') and e in('big','lash') else 6.1; E(r,'#ffe9a6',0); E(r-2.3,'#241722')
+            if e=='lash' and c.get('light'): P(f'M{x-d*6.5} 37L{x-d*11} 34',1.7,ink); P(f'M{x-d*7} 40L{x-d*11.5} 39',1.5,ink)
         else:
             E(6.7 if e in('big','lash') else 5.4,'#241722')
             if e=='lash': P(f'M{x-d*6.5} 37L{x-d*11} 34',1.7,INK); P(f'M{x-d*7} 40L{x-d*11.5} 39',1.5,INK)
@@ -68,6 +70,66 @@ def cat(c,big):
     k,st=(3.6,5.2) if big else (2,6.4)
     save(sprite(118,110,k,lambda C:(body(C,c,6,8,st),acc(C,c,6,8,st))),f"cat-{c['id']}{'' if big else '-s'}",78 if big else 82)
 def eye(c,mode=None,name=None): save(sprite(62,34,3.6,lambda C:eyes(C,c,-19,-25,mode)),'eye-'+(name or c['id']),82)
+
+# ---------- the player's own cat: white layers, coloured and stacked by the game (site/closet.js) ----------
+PK,PS=3.2,5.2; WH='#dcdcdc'
+def petlayer(name,draw,q=74): save(sprite(118,110,PK,draw),'pet-'+name,q)
+def petparts():
+    ox,oy=6,8; P=lambda C,d:F(C,poly(d,ox,oy)); E=lambda C,cx,cy,a,b:F(C,ell(ox+cx,oy+cy,a,b)); org=lambda:((ox+50)*Y.K,(oy+57)*Y.K); st=PS
+    EARS=(('M24 36C20 20 21 10 25 6C33 8 42 14 46 21Z','M29 25C27 18 27 14 28 12C32 14 36 17 38 21Z'),('M76 36C80 20 79 10 75 6C67 8 58 14 54 21Z','M71 25C73 18 73 14 72 12C68 14 64 17 62 21Z'))
+    R=lambda C,d,w,sh=.3:[rope(C,q,w,WH,sh) for q in poly(d,ox,oy)]; q=dict(R=5,st=st*.9,sh=.25,drop=.7,fuzz=.6)
+    def tail(C): piece(C,mline(C,poly('M86 88C101 90 107 74 97 67',ox,oy),11),WH,'crochet',R=6,st=st*.85)
+    def fur(C):
+        for d,_ in EARS: piece(C,P(C,d),WH,'crochet',R=6,st=st*.85)
+        piece(C,P(C,BODY),WH,'crochet',R=40,st=st,org=org(),sh=.5,drop=2.4,round_=48)
+    def face(ink):
+        def f(C):
+            B=P(C,BODY)
+            for _,i in EARS: piece(C,cv2.subtract(P(C,i),B),'#ff98a6','felt',R=2,sh=0,drop=0,fuzz=.4)
+            for a in(25.5,74.5): piece(C,E(C,a,49,5,3.4),'#ff9aa8','felt',R=1.6,sh=.18,drop=.4,fuzz=.5)
+            piece(C,P(C,'M46.500 45.500Q50 44 53.500 45.500Q53 49 50 50.500Q47 49 46.500 45.500Z'),'#e8697c','felt',R=1.8,sh=.3,drop=.5,fuzz=.3)
+            for d in('M50 50.500V52.500Q46.500 57 42.500 53','M50 52.500Q53.500 57 57.500 53'): [rope(C,z,1.7,ink,.3) for z in poly(d,ox,oy)]
+        return f
+    def belly(C): piece(C,E(C,50,77,28,17.5),WH,'crochet',R=16,st=st*.92,sh=.25,drop=.9,fuzz=.7,org=org(),round_=60)
+    def paws(C):
+        for a in(33,67): piece(C,E(C,a,95,10,5.6),WH,'crochet',R=5,st=st*.8,sh=.45,drop=1.2,fuzz=.8)
+    def tux(C): piece(C,P(C,'M50 42C60 53 75 62 75 78C75 91 62 94 50 94C38 94 25 91 25 78C25 62 40 53 50 42Z'),WH,'crochet',R=16,st=st*.92,sh=.25,drop=.9,fuzz=.7,org=org(),round_=60); piece(C,E(C,50,48,12.5,8.5),WH,'crochet',R=6,st=st*.75,sh=0,fuzz=.5)
+    def stripes(C):
+        for d in('M50 19V29','M41 20.500L42.500 28','M59 20.500L57.500 28','M8 64L19 67','M6 75L17 76.500','M92 64L81 67','M94 75L83 76.500'): R(C,d,4.6)
+    def spots(C):
+        B=P(C,BODY)
+        for a,e,r in((36,26,3.8),(62,24,4.4),(15,65,5),(87,69,4.6),(14,80,3.6),(80,57,3.2)): piece(C,np.minimum(E(C,a,e,r,r),B),WH,'felt',R=1.6,sh=.25,drop=.5,fuzz=.7)
+    def patches(C):
+        B=P(C,BODY); piece(C,np.minimum(P(C,'M52 15C61 14 70 19 75 24C80 30 82 38 82 47C70 47 57 36 52 15Z'),B),WH,'crochet',**q); piece(C,np.minimum(P(C,'M3 74C6 62 13 54 20 52C31 60 27 78 8 87C4 82 3 78 3 74Z'),B),WH,'crochet',**q)
+    def points(C):
+        B=P(C,BODY)
+        for d,_ in EARS: piece(C,cv2.subtract(P(C,d),B),WH,'crochet',R=6,st=st*.85,sh=0,drop=0)
+        piece(C,E(C,50,45,19,13.5),WH,'crochet',**q)
+    def swirl(C): R(C,'M12 62C20 60 22 70 15 72M88 62C80 60 78 70 85 72M44 21C48 27 54 27 58 21',3.9)
+    def hearts(C):
+        B=P(C,BODY)
+        for x,y,k in((55,17.5,.42),(8,60,.40),(80,64,.40),(10,75,.30),(31,20,.30)): piece(C,np.minimum(P(C,HEART) if 0 else F(C,poly(HEART,ox+x,oy+y,k)),B),WH,'felt',R=1.8,sh=.25,drop=.5,fuzz=.6)
+    def moonmark(C): piece(C,np.minimum(P(C,'M55 18C44 17 43 30 54 30C48 28 48 20 55 18Z'),P(C,BODY)),WH,'felt',R=1.8,sh=.25,drop=.5,fuzz=.5); [piece(C,F(C,poly(STAR,ox+x,oy+y,k)),WH,'felt',R=1.5,sh=.25,drop=.4,fuzz=.4) for x,y,k in((8,60,.32),(82,62,.32),(12,74,.24),(80,74,.24))]
+    return dict(tail=tail,fur=fur,**{'face-d':face(INK),'face-l':face('#fff1dc')},belly=belly,paws=paws,tux=tux,stripes=stripes,spots=spots,patches=patches,points=points,swirl=swirl,hearts=hearts,moon=moonmark)
+# Hoodies are cut to the cat's own shape and go on under its paws; the words are part of the picture.
+HOODS={'hood1':dict(col='#2b2933',rim='#403d4b',lines=[('UNDERTAIL',78.5,12.8)],ink='#ffffff'),'hood2':dict(col='#5b3f9e',rim='#7657bd',lines=[('Mystical',71,11.6),('Meow-gical',81.5,11.6)],ink='#ffe88a',magic=1)}
+def hoodie(k):
+    h=HOODS[k]; ox,oy=6,8; P=lambda C,d:F(C,poly(d,ox,oy)); st=PS
+    def draw(C):
+        B=P(C,BODY); top=P(C,'M-6 46Q20 47 30 56Q50 66 70 56Q80 47 106 46V99H-6Z'); piece(C,np.minimum(B,top),h['col'],'crochet',R=34,st=st*.8,org=((ox+50)*Y.K,(oy+57)*Y.K),sh=.5,drop=1.6,round_=48)
+        piece(C,np.minimum(B,P(C,'M-6 89Q50 101 106 89V104H-6Z')),h['rim'],'rib',R=5,st=st*.6,sh=.3,drop=.6) # hem
+        piece(C,P(C,'M34 86.500H66L70 93.500Q50 97 30 93.500Z'),h['rim'],'crochet',R=3,st=st*.6,sh=.3,drop=.8) # pocket
+        piece(C,P(C,'M17 45C24 45 28 50 32 54Q50 65 68 54C72 50 76 45 83 45C87 53 80 60 73 61Q50 73 27 61C20 60 13 53 17 45Z'),h['rim'],'crochet',R=6,st=st*.75,sh=.5,drop=1.8) # the hood, down round the neck
+        if h.get('magic'):
+            for x,y,s in((13,72,.34),(87,72,.34),(15,84,.24),(85,84,.24)): piece(C,F(C,poly(STAR,ox+x-5*s/.34,oy+y,s)),'#ffd84f','felt',R=1.5,sh=.25,drop=.5,fuzz=.4)
+        for t,y,s in h['lines']: piece(C,Y.tmask(C,t,ox+50,oy+y,Y.font('f',s,700),'mm'),h['ink'],'felt',R=.9,st=2,sh=.12,drop=.5,fuzz=.1)
+    save(sprite(118,110,4.2,draw),'wear-'+k,84)
+def wearing(k,part='f'):
+    w=V['wear'][k]; two=isinstance(w,dict); svg=w[part] if two else w
+    def draw(C):
+        if k=='glasses': acc(C,{'acc':'glasses'},6,8,PS)
+        else: yarnify(C,svg,6,8,1,st=PS*.72,kinds={'beanie':('rib',),'scarf':('rib','rib'),'nightcap':('rib',),'crown':('knit',),'party':('knit',),'straw':('basket','basket'),'frog':('crochet',),'duck':('crochet',),'yarnball':('garter',),'plush':('garter','crochet'),'angel':('felt',),'butterfly':('knit',),'cape':('knit',),'dragon':('crochet',),'witch':('felt',),'balloon':('felt',)}.get(k,('felt',)))
+    save(sprite(118,110,PK,draw),f"wear-{k}{'-b' if two and part=='b' else ''}",76)
 
 # ---------- rug tiles ----------
 KNIT=['moss','crochet','garter','check','purl','rib','basket','knit','garter','cable']
@@ -310,6 +372,14 @@ for c in V['cats']:
     T['cat-'+c['id']+'-s']=lambda c=c:cat(c,0)
     T['eye-'+c['id']]=lambda c=c:eye(c)
     if not c['id'].startswith('cpu-'): T['cat-'+c['id']]=lambda c=c:cat(c,1)
+for n in('tail','fur','face-d','face-l','belly','paws','tux','stripes','spots','patches','points','swirl','hearts','moon'): T['pet-'+n]=lambda n=n:petlayer(n,petparts()[n])
+for n in('dot','big','sleepy','happy','wink','lash','star'): T['eye-l-'+n]=lambda n=n:eye(dict(id='pet',eye=n,light=1),None,'l-'+n)
+for n in HOODS: T['wear-'+n]=lambda n=n:hoodie(n)
+for n,w in V['wear'].items():
+    T['wear-'+n]=lambda n=n:wearing(n,'f' if not isinstance(V['wear'][n],dict) or 'f' in V['wear'][n] else 'b')
+    if isinstance(w,dict):
+        T['wear-'+n+'-b']=lambda n=n:wearing(n,'b')
+        if 'f' not in w: del T['wear-'+n]
 for i in range(10): T[f'tile-{i}']=lambda i=i:tile(i,0); T[f'tile-{i}s']=lambda i=i:tile(i,1)
 for t in V['items']: T['item-'+t['id']]=lambda t=t:item(t)
 for n in('fort','bakery','market','roofs','tower','daily','nap','home'): T['bg-'+n]=lambda n=n:bg(n)

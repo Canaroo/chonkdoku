@@ -1,6 +1,6 @@
 // Real touch events (not a mouse): slow drag, fast drag, wipe, double-tap, resting finger, page scroll. Plus old-save upgrade.
 const {chromium,devices}=require('playwright'),assert=require('assert'),out=process.argv[2];(async()=>{const b=await chromium.launch(),c=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined}),p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
-await p.addInitScript(()=>{if(!localStorage.chonkdoku1)localStorage.chonkdoku1=JSON.stringify({stars:{0:3,1:2},treats:35,items:['rug'],met:['bean'],seen:{a0:1,t3:1},cur:{l2:{cats:[1],marks:[2,3],hearts:2}},set:{snd:true,auto:true,buzz:true}})});
+await p.addInitScript(()=>{if(!localStorage.chonkdoku1)localStorage.chonkdoku1=JSON.stringify({stars:{0:3,1:2},treats:35,items:['rug'],met:['bean'],seen:{eco3: 1, invite: 1, a0:1,t3:1},cur:{l2:{cats:[1],marks:[2,3],hearts:2}},set:{snd:true,auto:true,buzz:true}})});
 await p.goto('file://'+require('path').join(__dirname,'../site/index.html'));
 const up=await p.evaluate(()=>({st:S.stars,tr:S.treats,met:S.met,items:S.items,cur:S.cur,auto:S.set.auto}));assert.deepEqual(up,{st:{0:3,1:2},tr:35,met:['bean'],items:['rug'],cur:{},auto:false});console.log('old save upgraded');
 await p.evaluate(()=>{P.list[0].name='Tester';shut();S.seen.T9=1;play('l9')});await p.waitForTimeout(400);const d=await c.newCDPSession(p),n=9,w=t=>p.waitForTimeout(t);

@@ -2,7 +2,7 @@
 
 A fat-cat logic puzzle for phones. One cat per row, column and rug; no cats touching. Plain static files, no build step.
 
-- `site/` is the whole game: `engine.js` (rules, human-style solver, generator), `levels.js` (generated), `cats.js` (who's who), `room.js` (furniture), `sound.js`, `scenes.js` (backdrops), `game.js` (screens and touch), `style.css`.
+- `site/` is the whole game: `engine.js` (rules, human-style solver, generator), `levels.js` (generated), `cats.js` (who's who), `room.js` (furniture), `closet.js` and `mycat.js` (the player's own cat), `sound.js`, `scenes.js` (backdrops), `game.js` (screens and touch), `style.css`.
 - `node tools/build-levels.js` remakes the 100 levels and 364 dailies (about 10 minutes, on all cores; add `more` to only make missing ones).
 - `node tools/check.js` proves every puzzle has exactly one answer; `node tools/lesson-check.js` checks the lesson pictures.
 - `node tools/shots.js <folder> a` and `... b` play through the game at iPhone size (run both at once); `touch.js` tests real finger drags; `nap-check.js` the endless boards; `quick.js <folder>` lessons and hints at three sizes. All need Playwright.
@@ -16,6 +16,15 @@ A fat-cat logic puzzle for phones. One cat per row, column and rug; no cats touc
 - `sh tools/test-all.sh <folder>` runs every check side by side.
 
 Rooms, furniture and prices are in `site/room.js` (drawings for the newer pieces in `tools/art/vectors.js`). Secret cats have `how` in `site/cats.js`: `feat` (goals), `item` (tempted in by furniture), `find` (hidden in the rooms) or `box` (mystery box); what counts is under "secret cats" in `site/game.js`.
+
+## Your own cat
+
+`site/closet.js` holds everything a player's cat can look like and wear, with prices, and stacks the dyed layers into one picture. `site/mycat.js` has the builder, closet and adoption card.
+
+- **Add something to wear:** draw it in `tools/art/wear.js` (or, for a hoodie, one line in `HOODS` in `tools/art/build.py`), build it with `python3 tools/art/build.py 'wear-name*'`, then add its line to `WEAR` in `site/closet.js`.
+- **The card** (`cardHTML`) is drawn from plain data, so an online scoreboard could show anyone's. Run data from elsewhere through `cleanPet` first.
+- **Treats:** what everything pays is `PAY` in `site/game.js`. `node tools/economy-check.js` adds up all prices and payments; run it after changing any.
+- `node tools/mycat-check.js <folder>` makes, dresses and moves a cat, then checks every screen on four phone sizes for cut-off words and small or covered buttons.
 
 Players, their separate saves and the Top Cats scoreboard live only on the device. The other names on the board are made-up computer players and are labelled that way.
 

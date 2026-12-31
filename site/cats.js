@@ -42,6 +42,7 @@ const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
 
 // The body and the eyes are separate pictures, so the eyes can blink. o.s = the small picture, for tiles and lists.
 function catSVG(id, o = {}) {
-  const c = typeof id === 'string' ? CAT[id] : id, a = c.art || c.id, dark = ['bean', 'wobbles', 'maestro', 'peek'].includes(c.id);
+  const c = typeof id === 'string' ? CAT[id] : id; if (c.pet) return petSVG(c.pet, o);
+  const a = c.art || c.id, dark = ['bean', 'wobbles', 'maestro', 'peek'].includes(c.id);
   return `<svg class="cat" viewBox="0 0 106 108" aria-hidden="true"><image href="art/cat-${a}${c.art || o.s ? '-s' : ''}.webp" x="-4" y="-2" width="118" height="110"/><g class="eyes"><image href="art/eye-${o.sleep ? dark ? 'shut-l' : 'shut' : a}.webp" x="21" y="31" width="62" height="34"/></g></svg>`;
 }
