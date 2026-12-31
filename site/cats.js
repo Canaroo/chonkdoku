@@ -1,4 +1,4 @@
-// Who's who, and how each fat cat is drawn. enter = how they land on a rug (see style.css).
+// Who's who, and the colours they are knitted in (tools/art draws them). enter = how they land on a rug (see style.css).
 const CATS = [
   { id: 'biscuit', name: 'Biscuit', fur: '#f5a24b', dark: '#d97c2b', belly: '#ffe3b8', pat: 'stripes', eye: 'dot', enter: 'plop', at: 0, bio: 'Has never met a snack he did not like. Counts as two cats on the bus.', say: ['Is it dinner?', 'I smell cheese.', 'Sat. Done. Snack?'] },
   { id: 'pudge', name: 'Professor Pudge', fur: '#a9b0bd', dark: '#7d8697', belly: '#eceff4', pat: 'stripes', eye: 'dot', acc: 'glasses', enter: 'roll', at: 0, bio: 'Teaches Cat School. Falls asleep during his own lessons.', say: ['Logic is just patience in a nice hat.', 'Never guess. Nap, then look again.', 'Fascinating!'] },
@@ -23,57 +23,8 @@ const CATS = [
 ];
 const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
 
+// The body and the eyes are separate pictures, so the eyes can blink. o.s = the small picture, for tiles and lists.
 function catSVG(id, o = {}) {
-  const c = typeof id === 'string' ? CAT[id] : id, L = '#3a2434', D = c.dark, F = c.fur;
-  const eyeInk = c.id === 'bean' || c.id === 'wobbles' ? '#fff4c9' : L;
-  const S = `stroke="${L}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`;
-  const body = 'M50 17C61 16 68 19 73 24C79 31 80 39 81 46C93 54 98 68 95 80C92 93 74 97 50 97C26 97 8 93 5 80C2 68 7 54 19 46C20 39 21 31 27 24C32 19 39 16 50 17Z';
-  const ear = c.pat === 'points' ? D : F;
-  let h = `<g class="tail"><path d="M88 86C100 88 103 74 95 69" fill="none" stroke="${L}" stroke-width="11" stroke-linecap="round"/><path d="M88 86C100 88 103 74 95 69" fill="none" stroke="${D}" stroke-width="6.4" stroke-linecap="round"/></g>`;
-  h += `<path d="M25 33C22 20 23 11 26 8C32 9 40 14 44 20Z" fill="${ear}" ${S}/><path d="M75 33C78 20 77 11 74 8C68 9 60 14 56 20Z" fill="${ear}" ${S}/>`;
-  h += `<path d="M29 24C28 18 28 15 29 13C33 15 36 17 38 20Z M71 24C72 18 72 15 71 13C67 15 64 17 62 20Z" fill="#ff9fa8"/>`;
-  h += `<path d="${body}" fill="${F}"/>`;
-  if (c.pat === 'patches') h += `<path d="M50 17C61 16 68 19 73 24C78 30 80 38 81 45C70 46 58 36 50 17Z" fill="${D}"/><path d="M6 72C8 62 13 54 20 52C30 60 26 78 8 85C5 82 4 77 6 72Z" fill="#5a4a55"/>`;
-  if (c.pat === 'points') h += `<ellipse cx="50" cy="45" rx="17" ry="13" fill="${D}" opacity=".55"/>`;
-  h += `<path d="M81 46C93 54 98 68 95 80C92 93 74 97 50 97C70 93 84 84 85 70C86 60 84 52 81 46Z" fill="${D}" opacity=".45"/>`;
-  h += c.pat === 'tux' ? `<path d="M50 40C60 52 76 60 76 78C76 92 62 96 50 96C38 96 24 92 24 78C24 60 40 52 50 40Z" fill="${c.belly}"/><ellipse cx="50" cy="48" rx="12" ry="8" fill="${c.belly}"/>` : `<ellipse cx="50" cy="77" rx="28" ry="18" fill="${c.belly}"/>`;
-  if (c.pat === 'stripes') h += `<path d="M50 19V27M42 20L43 26M58 20L57 26M8 66L18 68M6 76L16 77M92 66L82 68M94 76L84 77" stroke="${D}" stroke-width="4" stroke-linecap="round" fill="none"/>`;
-  if (c.pat === 'spots') h += `<g fill="${D}"><circle cx="36" cy="25" r="3.5"/><circle cx="62" cy="23" r="4"/><circle cx="15" cy="66" r="4.5"/><circle cx="87" cy="70" r="4"/><circle cx="14" cy="80" r="3"/></g>`;
-  if (c.pat === 'craters') h += `<g fill="${D}" opacity=".6"><circle cx="35" cy="25" r="3.5"/><circle cx="64" cy="24" r="5"/><circle cx="14" cy="68" r="5.5"/><circle cx="87" cy="66" r="4"/><circle cx="62" cy="84" r="5"/><circle cx="40" cy="74" r="3.5"/></g>`;
-  if (c.pat === 'swirl') h += `<path d="M12 62C20 60 22 70 15 72M88 62C80 60 78 70 85 72M44 21C48 27 54 27 58 21" stroke="${D}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`;
-  if (c.pat === 'fluff') h += `<path d="M26 56C32 63 38 57 41 63C46 68 54 68 59 63C62 57 68 63 74 56" stroke="${D}" stroke-width="3" stroke-linecap="round" fill="none"/>`;
-  h += `<path d="${body}" fill="none" ${S}/>`;
-  h += `<path d="M10 64C12 58 15 54 20 51" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".6"/>`;
-  h += `<ellipse cx="35" cy="95" rx="9" ry="4.6" fill="${c.pat === 'points' ? D : c.belly}" ${S}/><ellipse cx="65" cy="95" rx="9" ry="4.6" fill="${c.pat === 'points' ? D : c.belly}" ${S}/>`;
-  // face
-  const e = o.sleep ? 'closed' : c.eye;
-  const two = f => f(37, 1) + f(63, -1);
-  let ey = '';
-  if (e === 'closed') ey = two(x => `<path d="M${x - 5} 40Q${x} 45 ${x + 5} 40" fill="none" stroke="${eyeInk}" stroke-width="2.8" stroke-linecap="round"/>`);
-  else if (e === 'big' || e === 'lash' || e === 'blue') ey = two((x, d) => `<circle cx="${x}" cy="40" r="6.4" fill="${e === 'blue' ? '#3f8fd0' : c.id === 'bean' ? '#fff4c9' : L}"/>${c.id === 'bean' || e === 'blue' ? `<circle cx="${x}" cy="40" r="3.8" fill="${L}"/>` : ''}<circle cx="${x + 2}" cy="37.5" r="2.2" fill="#fff"/>` + (e === 'lash' ? `<path d="M${x - d * 6} 37l${-d * 4}-2.5" stroke="${L}" stroke-width="2.2" stroke-linecap="round"/>` : ''));
-  else if (e === 'sleepy') ey = two(x => `<path d="M${x - 5.5} 41Q${x} 36 ${x + 5.5} 41A5.5 4.5 0 0 1 ${x - 5.5} 41Z" fill="${L}"/><path d="M${x - 7} 42Q${x} 34.5 ${x + 7} 42" fill="none" stroke="${L}" stroke-width="2.4" stroke-linecap="round"/><circle cx="${x + 1.5}" cy="41" r="1.4" fill="#fff"/>`);
-  else if (e === 'grump') ey = two((x, d) => `<circle cx="${x}" cy="41" r="4.6" fill="#ffe39a"/><circle cx="${x}" cy="41.5" r="2.6" fill="${L}"/><path d="M${x - d * 6.5} 34l${d * 13} 4.5" stroke="${L}" stroke-width="3.2" stroke-linecap="round"/>`);
-  else if (e === 'star') ey = two(x => `<circle cx="${x}" cy="40" r="6.6" fill="${L}"/><path d="M${x} 35l1.4 3.4 3.6.3-2.8 2.3.9 3.6-3.1-2-3.1 2 .9-3.6-2.8-2.3 3.6-.3z" fill="#ffe27a"/>`);
-  else if (e === 'wink') ey = `<circle cx="37" cy="40" r="5" fill="${L}"/><circle cx="38.6" cy="38.2" r="1.7" fill="#fff"/><path d="M58 41Q63 36 68 41" fill="none" stroke="${L}" stroke-width="2.8" stroke-linecap="round"/>`;
-  else ey = two(x => `<circle cx="${x}" cy="40" r="4.8" fill="${eyeInk}"/><circle cx="${x + 1.5}" cy="38.2" r="1.6" fill="${eyeInk === L ? '#fff' : L}"/>`);
-  if (e === 'mono') ey += `<circle cx="63" cy="40" r="9" fill="#bfe6f5" fill-opacity=".35" stroke="#c9942e" stroke-width="2.6"/><path d="M71 45L78 56" stroke="#c9942e" stroke-width="2"/>`;
-  h += `<g class="eyes">${ey}</g>`;
-  h += `<g fill="#ff8a94" opacity=".5"><ellipse cx="28" cy="48" rx="5" ry="3"/><ellipse cx="72" cy="48" rx="5" ry="3"/></g>`;
-  const mouthInk = ['bean', 'truffle'].includes(c.id) ? '#fff1dc' : L;
-  h += `<path d="M46.8 45.5H53.2L50 49.2Z" fill="#ff7f8c" stroke="${L}" stroke-width="1.4" stroke-linejoin="round"/><path d="${c.id === 'meatball' ? 'M44 54Q50 49 56 54' : 'M43 50.5Q46.5 55 50 50Q53.5 55 57 50.5'}" fill="none" stroke="${mouthInk}" stroke-width="2.2" stroke-linecap="round"/>`;
-  h += `<path d="M24 45L13 43M24 49L13 51M76 45L87 43M76 49L87 51" stroke="${L}" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>`;
-  const A = {
-    glasses: `<g fill="#fff" fill-opacity=".25" stroke="#35506b" stroke-width="2.8"><circle cx="37" cy="40" r="9"/><circle cx="63" cy="40" r="9"/><path d="M46 39Q50 36 54 39" fill="none"/></g>`,
-    bow: `<path d="M50 61L35 54V69ZM50 61L65 54V69Z" fill="#ef5b6c" ${S}/><circle cx="50" cy="61" r="4" fill="#ffd05c" ${S}/>`,
-    chef: `<path d="M34 20C24 16 27 3 38 5C41 -3 59 -3 62 5C73 3 76 16 66 20V26H34Z" fill="#fff" ${S}/><path d="M36 20H64" stroke="#e5d3c5" stroke-width="2.4"/>`,
-    beanie: `<path d="M27 25C28 5 72 5 73 25Z" fill="#3fa39b" ${S}/><path d="M25 26Q50 18 75 26" fill="none" stroke="${L}" stroke-width="10" stroke-linecap="round"/><path d="M25 26Q50 18 75 26" fill="none" stroke="#ffd97a" stroke-width="5.6" stroke-linecap="round"/><circle cx="50" cy="7" r="5" fill="#ffd97a" ${S}/>`,
-    captain: `<path d="M30 18C28 4 72 4 70 18Z" fill="#fff" ${S}/><path d="M28 18H72V24Q50 30 28 24Z" fill="#274b6d" ${S}/><circle cx="50" cy="14" r="3.4" fill="#ffc94d"/>`,
-    crown: `<path d="M34 21L31 5L42 12L50 2L58 12L69 5L66 21Q50 25 34 21Z" fill="#ffcf4a" ${S}/><circle cx="50" cy="15" r="3" fill="#ef5b6c"/>`,
-    bandana: `<path d="M24 55Q50 66 76 55L52 79Q50 81 48 79Z" fill="#ef5b6c" ${S}/><g fill="#fff"><circle cx="42" cy="64" r="2"/><circle cx="58" cy="64" r="2"/><circle cx="50" cy="71" r="2"/></g>`,
-    phones: `<path d="M22 40C18 2 82 2 78 40" fill="none" stroke="${L}" stroke-width="8"/><path d="M22 40C18 2 82 2 78 40" fill="none" stroke="#4fd0c5" stroke-width="3.6"/><rect x="14" y="33" width="11" height="17" rx="5" fill="#4fd0c5" ${S}/><rect x="75" y="33" width="11" height="17" rx="5" fill="#4fd0c5" ${S}/>`,
-    scarf: `<path d="M23 55Q50 68 77 55L78 63Q50 77 22 63Z" fill="#e6a23c" ${S}/><path d="M62 66L70 84L60 87L54 69Z" fill="#e6a23c" ${S}/>`,
-    flower: `<g ${S}><g fill="#ff9fc0"><circle cx="70" cy="14" r="5"/><circle cx="79" cy="18" r="5"/><circle cx="76" cy="27" r="5"/><circle cx="66" cy="26" r="5"/><circle cx="62" cy="18" r="5"/></g><circle cx="71" cy="20" r="4" fill="#ffdf6b"/></g>`,
-  };
-  h += A[c.acc] || '';
-  return `<svg class="cat" viewBox="-2 -6 106 108" aria-hidden="true">${h}</svg>`;
+  const c = typeof id === 'string' ? CAT[id] : id, a = c.art || c.id, dark = c.id === 'bean' || c.id === 'wobbles';
+  return `<svg class="cat" viewBox="0 0 106 108" aria-hidden="true"><image href="art/cat-${a}${c.art || o.s ? '-s' : ''}.webp" x="-4" y="-2" width="118" height="110"/><g class="eyes"><image href="art/eye-${o.sleep ? dark ? 'shut-l' : 'shut' : a}.webp" x="21" y="31" width="62" height="34"/></g></svg>`;
 }

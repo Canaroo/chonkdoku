@@ -2,7 +2,7 @@
 
 A fat-cat logic puzzle for phones. One cat per row, column and rug; no cats touching. Plain static files, no build step.
 
-- `site/` is the whole game: `engine.js` (rules, human-style solver, generator), `levels.js` (generated), `cats.js` (drawings), `room.js` (furniture), `sound.js`, `scenes.js` (backdrops), `game.js` (screens and touch), `style.css`.
+- `site/` is the whole game: `engine.js` (rules, human-style solver, generator), `levels.js` (generated), `cats.js` (who's who), `room.js` (furniture), `sound.js`, `scenes.js` (backdrops), `game.js` (screens and touch), `style.css`.
 - `node tools/build-levels.js` remakes the 50 levels and 364 dailies (about 10 minutes, on all cores).
 - `node tools/check.js` proves every puzzle has exactly one answer; `node tools/lesson-check.js` checks the lesson pictures.
 - `node tools/shots.js <folder> a` and `... b` play through the game at iPhone size (run both at once); `touch.js` tests real finger drags; `nap-check.js` the endless boards; `quick.js <folder>` lessons and hints at three sizes. All need Playwright.
@@ -18,6 +18,10 @@ Players, their separate saves and the Top Cats scoreboard live only on the devic
 Settings > Back up my game makes a code (letters and digits only) that restores one player's game on any device. Codes are checked value by value when read, so a broken or hand-made one can't harm a save.
 
 Progress is saved in the browser under `chonkdoku1`: keep that key and the level order, or old saves break.
+
+## Pictures
+
+Everything you see is drawn by code as yarn, felt and buttons, so no outside artwork is used. `python3 tools/art/build.py [name ...]` draws the pictures into `site/art/` (about 20 seconds; needs `opencv-python-headless`, `numpy`, `pillow`, `svgelements`). `tools/art/vectors.js` holds the flat shapes the yarn is cut from, `yarn.py` the stitches. Run it again after changing a cat, a rug colour or a piece of furniture. `node tools/art-check.js` makes sure no picture is missing, that tiles keep their rug's colour, and that all of them work offline. Fonts in `tools/art/` are Chango and Fredoka (SIL Open Font License).
 
 ## Hosting
 
