@@ -6,7 +6,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // ---------- saved progress ----------
 const KEY = 'chonkdoku1';
-const S = { stars: {}, treats: 0, items: [], seen: {}, daily: {}, room: ['biscuit', 'dumpling', 'mochi'], met: [], cur: {}, nap: 0, v: 2, set: { snd: true, auto: false, pat: false, buzz: true } };
+const S = { stars: {}, treats: 0, items: [], seen: {}, daily: {}, room: ['biscuit', 'dumpling', 'mochi'], met: [], cur: {}, nap: 0, v: 2, set: { snd: true, mus: true, auto: false, pat: false, buzz: true } };
 function load(o) { if (!o) return; for (const k in S) if (o[k] != null) S[k] = k === 'set' ? { ...S.set, ...o.set } : o[k];
   // version 2 changed every board: stars, cats and furniture stay, half-played boards don't
   if (o.v !== 2) { S.v = 2; S.cur = {}; S.set.auto = false; } }
@@ -26,7 +26,7 @@ const stars = n => `<div class="stars">${[1, 2, 3].map(i => star(i <= n)).join('
 const fish = svg('<path d="M3 16C8 6 19 7 23 16L30 9V23L23 16C19 25 8 26 3 16Z" fill="#ffb066" stroke="#3a2434" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="14.500" r="1.700" fill="#3a2434"/>');
 const treats = n => `<span class="treat">${fish}${n}</span>`;
 const stroke = d => svg(`<path d="${d}" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/>`);
-const ICO = { back: stroke('M20 6L10 16L20 26'), undo: stroke('M11 7L5 13L11 19M6 13H20A6 6 0 0 1 20 25H14'), gear: stroke('M5 9H17M25 9H27M5 23H7M15 23H27M21 5V13M11 19V27'), bulb: svg('<path d="M16 3A9 9 0 0 0 11 19.500V23H21V19.500A9 9 0 0 0 16 3Z" fill="#ffe08a" stroke="#3a2434" stroke-width="2"/><path d="M12 27H20" stroke="#ffe08a" stroke-width="3" stroke-linecap="round"/>'),
+const ICO = { back: stroke('M20 6L10 16L20 26'), redo: stroke('M25 9A11 11 0 1 0 27 17M26 3V10H19'), undo: stroke('M11 7L5 13L11 19M6 13H20A6 6 0 0 1 20 25H14'), gear: stroke('M5 9H17M25 9H27M5 23H7M15 23H27M21 5V13M11 19V27'), bulb: svg('<path d="M16 3A9 9 0 0 0 11 19.500V23H21V19.500A9 9 0 0 0 16 3Z" fill="#ffe08a" stroke="#3a2434" stroke-width="2"/><path d="M12 27H20" stroke="#ffe08a" stroke-width="3" stroke-linecap="round"/>'),
   home: stroke('M4 15L16 5L28 15M8 13V27H24V13'), map: stroke('M7 26C2 16 20 20 16 12C14 7 22 4 26 7'), cat: stroke('M7 27C4 18 5 10 6 5L12 10H20L26 5C27 10 28 18 25 27ZM12 17V18M20 17V18'), room: stroke('M5 27V16A3 3 0 0 1 11 16V20H21V16A3 3 0 0 1 27 16V27ZM9 13V8A3 3 0 0 1 12 5H20A3 3 0 0 1 23 8V13'), book: stroke('M16 8C12 5 7 5 4 6V25C8 24 12 24 16 27C20 24 24 24 28 25V6C25 5 20 5 16 8ZM16 8V26') };
 const HOT = svg('<rect x="2" y="2" width="28" height="28" rx="7" fill="#43303c"/><circle cx="16" cy="16" r="9.500" fill="none" stroke="#ff7b4d" stroke-width="3"/><circle cx="16" cy="16" r="4" fill="none" stroke="#ffc46b" stroke-width="3"/>');
 const CRATE = svg('<rect x="2" y="3" width="28" height="26" rx="4" fill="#e3b475" stroke="#3a2434" stroke-width="2"/><path d="M3 9.500H29M3 23H29" stroke="#a8713c" stroke-width="2"/><circle cx="16" cy="16" r="9.500" fill="#fff5df"/>');
@@ -86,6 +86,12 @@ function burst(x, y, kind, n = 10) {
     e.innerHTML = svg(art || `<rect x="6" y="10" width="20" height="12" rx="3" fill="${pick(RUGS)[1]}"/>`); fx.append(e); later(() => e.remove(), 1600);
   }
 }
+// a cheerful word that pops up and floats away
+function shout(text, x, y, size = 24) {
+  const e = document.createElement('b'); e.className = 'shout'; e.textContent = text; e.style.fontSize = size + 'px'; fx.append(e);
+  const w = e.offsetWidth / 2 + 8; e.style.left = Math.max(w, Math.min(innerWidth - w, x)) + 'px'; e.style.top = Math.max(60, y) + 'px'; later(() => e.remove(), 1250);
+}
+function rain(n = 70) { for (let i = 0; i < n; i++) { const e = document.createElement('u'); e.style.cssText = `left:${Math.random() * 100}%;--w:${Math.random() * 120 - 60}px;--r:${Math.random() * 1400 - 700}deg;animation-duration:${1.6 + Math.random() * 1.4}s;animation-delay:${Math.random() * .7}s;background:${pick(RUGS)[1]};border-radius:${i % 3 ? 3 : 50}px`; fx.append(e); later(() => e.remove(), 3900); } }
 const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
 // ---------- screens ----------
@@ -93,12 +99,12 @@ let screen = 'home', stop = () => {};
 const TABS = [['home', 'Home', ICO.home], ['levels', 'Levels', ICO.map], ['cats', 'Cats', ICO.cat], ['room', 'Room', ICO.room], ['tricks', 'Tricks', ICO.book]];
 function go(to, ...a) {
   document.body.classList.toggle('pats', S.set.pat);
-  stop(); stop = () => {}; Sound.purr(false); over.innerHTML = ''; screen = to;
+  stop(); stop = () => {}; Sound.purr(false); over.innerHTML = ''; screen = to; Sound.mood(to === 'room' ? 'room' : 'home');
   nav.hidden = to === 'play';
   nav.innerHTML = TABS.map(([k, t, i]) => `<button data-go="${k}" class="${k === to ? 'on' : ''}"${k === to ? ' aria-current="page"' : ''}>${i}${t}</button>`).join('');
   VIEW[to](...a);
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { Sound.paw(3); go(b.dataset.go); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { Sound.tap(); go(b.dataset.go); } });
 document.addEventListener('pointerdown', () => Sound.wake(), true);
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
@@ -121,9 +127,9 @@ function story(list, bg, p, then) {
   show();
 }
 function settings() {
-  const R = [['snd', 'Sounds and meows'], ['auto', 'Auto X: cross out blocked tiles for me'], ['pat', 'Rug patterns: easier to tell colours apart'], ['buzz', 'Buzz on touch (Android)']];
+  const R = [['mus', 'Music'], ['snd', 'Squishes and meows'], ['auto', 'Auto X: cross out blocked tiles for me'], ['pat', 'Rug patterns: easier to tell colours apart'], ['buzz', 'Buzz on touch (Android)']];
   modal(`<h2>Settings</h2>${R.map(([k, t]) => `<button class="row ${S.set[k] ? 'on' : ''}" data-a="t" data-k="${k}" role="switch" aria-checked="${S.set[k]}"><span>${t}</span><span class="tog"></span></button>`).join('')}<p class="left" style="font-size:15px">Your progress is kept on this device.</p><button class="big moon" data-a="x">Done</button><button data-a="r" style="min-height:44px;font-weight:600;color:#a33">Start the whole game again</button>`, {
-    x: shut, t: b => { const k = b.dataset.k; S.set[k] = !S.set[k]; save(); b.classList.toggle('on'); b.setAttribute('aria-checked', S.set[k]); document.body.classList.toggle('pats', S.set.pat); Sound.paw(2); },
+    x: shut, t: b => { const k = b.dataset.k; S.set[k] = !S.set[k]; save(); b.classList.toggle('on'); b.setAttribute('aria-checked', S.set[k]); document.body.classList.toggle('pats', S.set.pat); Sound.tap(); },
     r: () => modal(`<div class="face">${catSVG('bean')}</div><h2>Start over?</h2><p>This clears every star, cat and piece of furniture.</p><button class="big moon" data-a="n">Keep my cats</button><button class="big quiet" data-a="y">Start over</button>`, { n: shut, y: () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); } }) });
 }
 const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -161,7 +167,7 @@ const VIEW = {
       <div style="margin-top:32px"><h2 style="font-size:24px">Nap Club</h2><p style="margin-top:4px">${open ? 'Endless new puzzles. Pick a size.' : 'Endless new puzzles. Opens when you finish the Blanket Fort.'}</p>
       <div class="seg">${[[8, 'Big'], [9, 'Bigger'], [10, 'Chonky']].map(([n, t]) => `<button data-n="${n}" class="${n === size ? 'on' : ''}" ${open ? '' : 'disabled'}>${t}</button>`).join('')}</div><button class="big quiet" id="nap" ${open ? '' : 'disabled'}>Play a surprise puzzle</button></div></section>`;
     $$('[data-d]').forEach(b => b.onclick = () => play('d' + b.dataset.d)); $('#go').onclick = () => play('d' + td);
-    $$('[data-n]').forEach(b => b.onclick = () => { S.napSize = size = +b.dataset.n; $$('[data-n]').forEach(x => x.classList.toggle('on', x === b)); Sound.paw(1); });
+    $$('[data-n]').forEach(b => b.onclick = () => { S.napSize = size = +b.dataset.n; $$('[data-n]').forEach(x => x.classList.toggle('on', x === b)); Sound.tap(); });
     $('#nap').onclick = () => play(`n${size}.${++S.nap}.${Math.random() * 1e9 | 0}`);
   },
   cats() {
@@ -198,7 +204,7 @@ function roomView(fresh) {
   $$('[data-b]').forEach(b => b.onclick = () => {
     const t = ITEM[b.dataset.b];
     if (t.cost > S.treats) { Sound.oops(); talk(pets[0]?.e, `${t.cost - S.treats} more treats`); return; }
-    S.treats -= t.cost; S.items.push(t.id); save(); Sound.land(5); Sound.coin(2); const x = $('.ls').scrollLeft; stop(); roomView(t.id); $('.ls').scrollLeft = x; burst(...mid($('.new')), 'star', 8);
+    S.treats -= t.cost; S.items.push(t.id); save(); Sound.land(5); Sound.yay(3); const x = $('.ls').scrollLeft; stop(); roomView(t.id); $('.ls').scrollLeft = x; burst(...mid($('.new')), 'star', 8);
   });
   const timers = [];
   function talk(e, text) { if (!e) return; $$('.bubble', R).forEach(b => b.remove()); const b = document.createElement('div'); b.className = 'bubble'; b.textContent = text; R.append(b); const w = b.offsetWidth / 2 + 6, r = R.getBoundingClientRect(), q = e.getBoundingClientRect(); b.style.left = Math.max(w, Math.min(r.width - w, q.left - r.left + q.width / 2)) + 'px'; b.style.top = Math.max(40, q.top - r.top - 4) + 'px'; timers.push(later(() => b.remove(), 1900)); }
@@ -250,13 +256,14 @@ function puzzleFor(key) {
 }
 const list = (a, f) => a.map(f).join('').replace(/, ([^,]*)$/, ' and $1');
 
-function play(key) {
+function play(key, before) {
   stop(); over.innerHTML = ''; nav.hidden = true; screen = 'play';
   const lv = key[0] === 'l' ? +key.slice(1) : -1, p = puzzleFor(key), n = p.n, N = n * n, g = Engine.geo(n), sol = new Set(p.sol.map((c, r) => r * n + c));
   const R = Engine.rng(N * 7 + p.sol.reduce((a, b) => a * 9 + b, 1)), pool = owned().filter(c => c.id !== 'luna').map(c => c.id).sort(() => R() - .5), who = r => pool[r % pool.length];
   const ch = lv >= 0 ? lv / 10 | 0 : -1, bg = ch >= 0 ? CH[ch].bg : key[0] === 'd' ? '#8a4a5c' : '#2b5f63';
+  Sound.mood(ch >= 0 ? ['fort', 'bakery', 'market', 'roofs', 'tower'][ch] : key[0] === 'd' ? 'bakery' : 'fort');
   const old = S.cur[key], cats = new Set(old ? old.cats : p.giv), marks = new Set(old ? old.marks : []);
-  let hearts = old ? old.hearts : 3, asked = old ? old.asked : false, mode = 'paw', undo = [], over_ = false, hint = null, helpStage = 0;
+  let hearts = old ? old.hearts : 3, asked = old ? old.asked : false, mode = 'paw', streak = 0, undo = [], over_ = false, hint = null, helpStage = 0;
   const auto = () => S.set.auto;
   const foggy = c => p.fog.includes(c) && !cats.has(c) && !g.nb[c].some(d => cats.has(d));
   const blocked = c => p.hot.includes(c) || c in p.cr;
@@ -267,9 +274,9 @@ function play(key) {
     <div class="crew" ${n > 8 ? 'hidden' : ''}>${[...Array(n)].map((_, r) => `<div data-r="${r}">${catSVG(who(r))}</div>`).join('')}</div>
     <div class="stage"><div class="board" style="--n:${n}"><div class="grid">${[...Array(N)].map((_, c) => `<div class="c" data-i="${c}" style="${pos(c, n)}"><i></i></div>`).join('')}</div></div></div>
     <div class="coach"><div class="who">${catSVG(ch > 0 ? CH[ch].by : 'pudge')}</div><div class="say" role="status"></div></div>
-    <div class="tools"><button id="un">${ICO.undo}Undo</button><div class="sw"><button data-m="paw" class="on">${pawC}Mark</button><button data-m="cat">${ICO.cat}Cat</button></div><button id="hi">${ICO.bulb}Hint</button></div></section>`;
+    <div class="tools"><button id="un">${ICO.undo}Undo</button><button id="re">${ICO.redo}Restart</button><div class="sw"><button data-m="paw" class="on">${pawC}Mark</button><button data-m="cat">${ICO.cat}Cat</button></div><button id="hi">${ICO.bulb}Hint</button></div></section>`;
   const cell = $$('.grid > .c', app), board = $('.board'), sayE = $('.say');
-  function say(t, btn, f) { sayE.innerHTML = `<div>${t}</div>` + (btn ? `<button>${btn}</button>` : ''); sayE.scrollTop = 0; if (btn) $('button', sayE).onclick = f; const w = $('.who'); w.classList.remove('talk'); void w.offsetWidth; w.classList.add('talk'); }
+  function say(t, btns = []) { sayE.innerHTML = `<div>${t}</div>` + (btns.length ? `<div class="bs">${btns.map(b => `<button>${b[0]}</button>`).join('')}</div>` : ''); sayE.scrollTop = 0; $$('.bs button', sayE).forEach((e, i) => e.onclick = btns[i][1]); const w = $('.who'); w.classList.remove('talk'); void w.offsetWidth; w.classList.add('talk'); }
   const drawHearts = pop => $('.hearts').innerHTML = [0, 1, 2].map(i => heart.replace('<svg', `<svg class="${i < hearts ? '' : 'off'} ${pop && i === hearts ? 'pop' : ''}"`)).join('');
   function paint(c) {
     const e = cell[c], f = foggy(c), r = p.reg[c];
@@ -279,6 +286,7 @@ function play(key) {
     if (c in p.cr) { if (!has('.crate')) e.insertAdjacentHTML('beforeend', `<div class="crate">${CRATE}<b>${p.cr[c]}</b></div>`); has('.crate').classList.toggle('ok', g.nb[c].filter(d => cats.has(d)).length === p.cr[c]); }
     if (f && !has('.fog')) e.insertAdjacentHTML('beforeend', `<div class="fog">${FOG}</div>`);
     if (!f && has('.fog:not(.gone)')) { const x = has('.fog'); x.classList.add('gone'); later(() => x.remove(), 900); }
+    if (marks.has(c)) e.classList.remove('tgt', 'gx');
     if (marks.has(c) && !cats.has(c)) { if (!has('.mk')) e.insertAdjacentHTML('beforeend', `<div class="mk">${paw}</div>`); has('.mk').style.zIndex = 3; } else has('.mk')?.remove();
   }
   const redraw = () => { for (let c = 0; c < N; c++) paint(c); };
@@ -289,47 +297,64 @@ function play(key) {
   }
   for (const c of cats) seat(c, false, p.giv.includes(c));
   drawHearts(); redraw();
-  const clearHint = () => { hint = null; helpStage = 0; cell.forEach(e => e.classList.remove('dim', 'tgt', 'bad')); };
+  const unlight = () => { cell.forEach(e => e.classList.remove('dim', 'tgt', 'lit', 'gx', 'bad')); $$('.ghost', board).forEach(e => e.remove()); };
+  const clearHint = () => { hint = null; helpStage = 0; unlight(); };
   function setMark(c, on, rec) { if (cats.has(c) || blocked(c) || marks.has(c) === on) return false; on ? marks.add(c) : marks.delete(c); rec?.push([c, on]); paint(c); return true; }
   function autoPaws(from) {
     if (!auto()) return; const s = Engine.start(p, [...cats]); let i = 0;
     for (const k of cats) for (let d = 0; d < N; d++) if (!marks.has(d) && !cats.has(d) && !blocked(d) && Engine.clash(s, k, d)) { marks.add(d); const dist = from == null ? 0 : Math.max(Math.abs((d / n | 0) - (from / n | 0)), Math.abs(d % n - from % n)); later(() => { if (marks.has(d)) paint(d); }, from == null ? 0 : 260 + dist * 55); i++; }
   }
-  const name = r => `<b>${RUGS[r][0]}</b> rug`, uname = u => u.k === 'reg' ? `the ${name(u.i)}` : u.k === 'crate' ? 'this crate' : u.k === 'row' ? `row ${u.i + 1}` : `column ${u.i + 1}`;
-  const group = (k, a) => { const w = list([...a].sort((x, y) => x - y).map(i => k === 'reg' ? `<b>${RUGS[i][0]}</b>` : i + 1), (t, i) => (i ? ', ' : '') + t); return k === 'reg' ? `the ${w} rugs` : `${k === 'row' ? 'rows' : 'columns'} ${w}`; };
+  const chip = r => `<b class="chip" style="background:${RUGS[r][1]}">${RUGS[r][0]}</b>`, name = r => `${chip(r)} rug`;
+  const uname = u => u.k === 'reg' ? `the ${name(u.i)}` : u.k === 'crate' ? 'this crate' : u.k === 'row' ? 'this row' : 'this column';
   const cname = c => CAT[who(p.reg[c])].name;
   const unitCells = u => u.k === 'reg' ? [...Array(N).keys()].filter(c => !foggy(c) && p.reg[c] === u.i) : u.k === 'crate' ? [u.i, ...g.nb[u.i]] : u.k === 'row' ? g.rows[u.i] : g.cols[u.i];
-  function light(cells, tgt = []) { cell.forEach((e, c) => { e.classList.toggle('dim', !cells.includes(c) && !tgt.includes(c)); e.classList.toggle('tgt', tgt.includes(c)); }); }
-  const cap = t => t[0].toUpperCase() + t.slice(1);
-  function explain(h) {
-    const many = h.kill && h.kill.length > 1, x = many ? 'the outlined tiles are out' : 'the outlined tile is out';
-    switch (h.t) {
-      case 'clear': return `Nobody can share ${cname(h.cat)}'s row, column or rug, or sit touching. So ${x}.`;
-      case 'crate0': return `This crate has all its cats already. So ${x}.`;
-      case 'crateAll': return `This crate says ${p.cr[h.crate]}, and there is only just enough room around it. A cat must go here.`;
-      case 'single': return `${cap(uname(h.u))} has only one free tile left. That must be the spot!`;
-      case 'squeeze': return `Every free tile for ${uname(h.u)} is in ${uname(h.to)}. That uses it up, so ${x}.`;
-      case 'shadow': return `A cat on ${many ? 'any outlined tile' : 'the outlined tile'} would block every free spot for ${uname(h.u)}. So ${many ? 'they are' : 'it is'} out.`;
-      case 'twins': return `${cap(group(h.set[0].k, h.set.map(u => u.i)))} and ${group(h.to.k, h.to.ls)} fill each other up, so ${x}.`;
-    }
+  // Hints: gold tiles are the clue, a red X or a see-through cat is the answer. One small idea per step.
+  function light({ lit = [], x = [], sit }) {
+    unlight(); cell.forEach((e, c) => { const t = x.includes(c); e.classList.toggle('lit', lit.includes(c) && !t); e.classList.toggle('gx', t); e.classList.toggle('dim', !lit.includes(c) && !t && c !== sit); });
+    if (sit != null) { cell[sit].classList.add('tgt'); cell[sit].insertAdjacentHTML('beforeend', `<div class="ghost">${catSVG(foggy(sit) ? pool[0] : who(p.reg[sit]))}</div>`); }
   }
-  function spotlight(h) { return h.t === 'clear' ? [h.cat] : h.crate != null ? unitCells({ k: 'crate', i: h.crate }) : h.set ? h.set.flatMap(unitCells) : unitCells(h.u); }
+  const cap = t => t[0].toUpperCase() + t.slice(1);
+  const TRICK = { squeeze: 'The Squeeze', shadow: 'The Big Bottom' }, trick = h => TRICK[h.t] || h.t === 'twins' && (h.k === 3 ? 'The Triple Snooze' : 'The Twin Nap');
+  const GOLD = '<b class="chip au">gold</b>';
+  function steps(h) {
+    const u = h.u, k = h.kill || [], it = k.length > 1 ? 'them' : 'it', fin = { lit: h.why, x: k, sit: h.place }, line = u && (u.k === 'row' ? 'row' : 'column');
+    if (h.t === 'clear') { const c = cname(h.cat); return [{ t: `Find ${c}, lit up in ${GOLD}. Which tiles does ${c} block?`, lit: [h.cat] }, { t: `No other cat can share ${c}'s row, column or rug, or touch ${c}. So X ${it}!`, ...fin }]; }
+    if (h.crate != null) {
+      const around = [h.crate, ...g.nb[h.crate]], num = p.cr[h.crate], has = g.nb[h.crate].filter(d => cats.has(d)).length, need = num - has;
+      return h.t === 'crate0' ? [{ t: `Look at the crate in the ${GOLD} tiles. It says ${num}. How many cats touch it now?`, lit: around }, { t: num ? `It wants ${num} and it has ${num}. It's full! No more cats can touch it. X ${it}!` : `It says 0, so no cat can ever touch it. X ${it}!`, lit: around, x: k }]
+        : [{ t: `Look at the crate in the ${GOLD} tiles. It says ${num}. How many more cats does it need?`, lit: around }, { t: need === 1 ? 'It needs 1 more cat, and only 1 free tile touches it. The cat goes here!' : `It needs ${need} more cats, and only ${need} free tiles touch it. So a cat goes here!`, lit: around, sit: h.place }];
+    }
+    if (h.t === 'single') return [{ t: `Look at ${uname(u)}, lit up in ${GOLD}. How many tiles are still free?`, lit: unitCells(u) }, { t: `Just one! ${u.k === 'reg' ? 'Every rug' : `Every ${line}`} needs a cat, so the cat goes here.`, lit: unitCells(u), sit: h.place }];
+    if (h.t === 'squeeze') return u.k === 'reg'
+      ? [{ t: `The ${GOLD} tiles are all the free spots on ${uname(u)}. What do you notice?`, lit: h.why }, { t: `They're all in one ${h.to.k === 'row' ? 'row' : 'column'}! One of them will get the ${chip(u.i)} cat.`, lit: h.why }, { t: `That cat uses up the whole ${h.to.k === 'row' ? 'row' : 'column'}. Nobody else fits, so X ${it}!`, ...fin }]
+      : [{ t: `The ${GOLD} tiles are all the free spots in this ${line}. What do you notice?`, lit: h.why }, { t: `They're all on ${uname(h.to)}! So its cat has to sit in this ${line}.`, lit: h.why }, { t: `That means the rest of ${uname(h.to)} stays empty. X ${it}!`, ...fin }];
+    if (h.t === 'shadow') {
+      const lit = u.k === 'crate' ? [u.i, ...h.why] : h.why;
+      return [{ t: `The ${GOLD} tiles are the only free spots ${u.k === 'reg' ? 'on' : u.k === 'crate' ? 'touching' : 'in'} ${uname(u)}. One of them needs a cat.`, lit }, { t: `What if a cat sat here instead? It would block every ${GOLD} tile. Uh oh!`, lit: u.k === 'crate' ? [u.i] : [], x: h.why, sit: k[0] }, { t: k.length > 1 ? `Then ${uname(u)} gets no cat. It's the same for all ${k.length} of these tiles, so X them!` : `Then ${uname(u)} gets no cat. So nobody can sit there. X it!`, ...fin }];
+    }
+    const w = h.k === 3 ? 'three' : 'two', L = u => u === 'row' ? 'rows' : 'columns', rugs = a => list(a, (r, i) => (i ? ', ' : '') + chip(r));
+    return h.to.k !== 'reg'
+      ? [{ t: `The ${GOLD} tiles are all the free spots for ${rugs(h.set.map(u => u.i))}. What do you notice?`, lit: h.why }, { t: `They only use ${w} ${L(h.to.k)}. ${cap(w)} rugs, ${w} ${L(h.to.k)}: one cat each!`, lit: h.why }, { t: `So those ${w} ${L(h.to.k)} are full. No other rug can use them. X ${it}!`, ...fin }]
+      : [{ t: `The ${GOLD} tiles are all the free spots in ${w} ${L(h.set[0].k)}. Which rugs are they on?`, lit: h.why }, { t: `Only ${rugs(h.to.ls)}. ${cap(w)} ${L(h.set[0].k)}, ${w} rugs: one cat each!`, lit: h.why }, { t: `So the cats for ${rugs(h.to.ls)} are on ${GOLD}. X the rest!`, ...fin }];
+  }
   function help() {
     if (over_) return;
-    if (hint && helpStage === 1) return full();
+    if (hint) return step(helpStage + 1);
     clearHint();
     const wrong = [...marks].filter(c => sol.has(c));
-    if (wrong.length) { light(wrong, wrong); say('One X is in a spot a cat needs. Let\'s lift it.', 'Lift it', () => { const rec = []; wrong.forEach(c => setMark(c, false, rec)); undo.push(rec); clearHint(); keep(); idleSay(); }); return; }
+    if (wrong.length) { const many = wrong.length > 1; light({ lit: wrong }); return say(many ? `Oops! These ${GOLD} tiles have X's, but cats need to sit there.` : `Oops! This ${GOLD} tile has an X, but a cat needs to sit there.`, [[many ? 'Wipe them' : 'Wipe it', () => { const rec = []; wrong.forEach(c => setMark(c, false, rec)); undo.push(rec); Sound.unpaw(); clearHint(); keep(); say('All better. Carry on!'); }]]); }
     hint = Engine.hint(p, [...cats], marks); if (!hint) return say('You\'ve got this one. Look for a rug with one free tile.');
-    helpStage = 1; light(spotlight(hint));
-    const w = { clear: `Look around ${hint.cat != null ? cname(hint.cat) : ''}. Any tiles still open that shouldn't be?`, crate0: 'Count the cats around this crate.', crateAll: 'Count the free tiles around this crate.', single: `Look closely at ${hint.u ? uname(hint.u) : ''}.`, squeeze: `Try The Squeeze here. Where can ${hint.u ? uname(hint.u) : ''} go?`, shadow: `Think Big Bottom. What would squash ${hint.u ? uname(hint.u) : ''}?`, twins: `These ${hint.k === 3 ? 'three' : 'two'} are in a ${hint.k === 3 ? 'Triple Snooze' : 'Twin Nap'}. See it?` }[hint.t];
-    say(w + (asked ? '' : ' <small>(A nudge is free.)</small>'), 'Tell me more', full);
+    hint.steps = steps(hint); step(0);
   }
-  function full() {
-    if (!hint) return; helpStage = 2; asked = true; keep();
-    light(spotlight(hint), hint.place != null ? [hint.place] : hint.kill);
-    say(explain(hint), hint.place != null ? 'Seat the cat' : 'Add the X\'s', () => { const h = hint; clearHint(); if (h.place != null) put(h.place); else { const rec = []; h.kill.forEach(c => setMark(c, true, rec)); undo.push(rec); Sound.paw(4); keep(); } });
+  function step(i) {
+    const h = hint, end = h.steps.length - 1, s = h.steps[Math.min(i, end)]; helpStage = Math.min(i, end);
+    if (helpStage) { asked = true; keep(); }
+    $$('.shout').forEach(e => e.remove()); light(s); Sound.tap();
+    const dots = `<span class="dots" aria-label="Step ${helpStage + 1} of ${end + 1}">${h.steps.map((_, j) => `<i class="${j <= helpStage ? 'on' : ''}"></i>`).join('')}</span>`;
+    say(s.t + dots, helpStage < end ? [[helpStage ? 'Next' : asked ? 'Show me' : 'Show me (costs a star)', () => step(helpStage + 1)], ['Got it', () => { clearHint(); say('You\'re on it!'); }]]
+      : [[h.place != null ? 'Seat the cat' : h.kill.length > 1 ? 'X them for me' : 'X it for me', () => { clearHint(); if (h.place != null) return put(h.place); const rec = []; h.kill.forEach(c => setMark(c, true, rec)); undo.push(rec); rec.slice(0, 7).forEach((_, j) => later(() => Sound.paw(j, true), j * 55)); keep(); cheer(h); }], ['I\'ll do it', () => { clearHint(); say('Go for it!'); }]]);
   }
+  const cheer = (h, solo) => { const [x, y] = mid(board); if (solo) { shout(trick(h) ? 'Trick done!' : 'You got it!', x, y, 34); burst(x, y, 'star', 10); Sound.yay(4); } say(trick(h) ? `Nice! That trick is called <b>${trick(h)}</b>. It works in Sudoku too.` : 'Spot on!'); };
   const IDLE = [['Every rug gets one cat. So does every row and column.', 'Cats never touch, not even at the corners.'], ['Sleeping cats are already in the right place.', 'Hot ovens are no good for sitting on. Tiny rugs are the best place to start.'], ['The number counts cats touching the crate, corners too.', 'A crate that says 0? Lovely. X\'s all round.'], ['You can still use rows and columns in the fog.', 'Fog clears around every cat you seat.'], ['Take it one trick at a time.', 'Stuck? Find the rug with the fewest free tiles.']];
   function idleSay() { say(pick(lv >= 0 ? IDLE[ch] : IDLE[4])); }
   function put(c) {
@@ -342,15 +367,24 @@ function play(key) {
     for (let d = 0; d < N; d++) if (p.reg[d] === p.reg[c] && !foggy(d)) later(() => { cell[d].classList.add('jig'); later(() => cell[d].classList.remove('jig'), 520); }, 240 + 45 * (Math.abs((d / n | 0) - (c / n | 0)) + Math.abs(d % n - c % n)));
     if (p.fog.some(d => g.nb[c].includes(d))) later(() => Sound.puff(), 300);
     autoPaws(c); keep();
-    if (cats.size === n) return win();
+    const left = n - cats.size, spot = cell[c];
+    streak++;
+    if (left) later(() => { if (!board.isConnected) return;
+      const word = left === 1 ? 'One more!' : cats.size === Math.ceil(n / 2) ? 'Halfway!' : streak > 1 ? pick(streak > 4 ? ['On fire!', 'Unstoppable!', 'Genius!', 'Meow-velous!'] : ['Nice!', 'Pawsome!', 'Yes!', 'Purrfect!', 'Clever!']) : 'Plop!';
+      shout(word, x, y - spot.offsetHeight * .7, Math.min(34, 20 + streak * 2)); burst(x, y, 'star', Math.min(12, 2 + streak)); Sound.yay(streak);
+      if (left === 1) { board.classList.add('near'); later(() => board.classList.remove('near'), 1500); }
+      // everyone already seated hops for the new arrival, nearest first
+      for (const o of cats) if (o !== c) { const q = $('.k', cell[o]), far = Math.hypot((o / n | 0) - (c / n | 0), o % n - c % n); later(() => { if (!q || over_) return; q.classList.add('hop'); later(() => q.classList.remove('hop'), 480); }, far * 55); }
+    }, 520);
+    if (!left) return win();
     say(`<b>${CAT[k.dataset.id].name}:</b> ${pick(CAT[k.dataset.id].say)}`);
   }
   function wrongCat(c) {
-    hearts--; const id = who(p.reg[c]), k = document.createElement('div'), w = Engine.why(p, [...cats], c); k.className = 'k nope'; k.innerHTML = catSVG(foggy(c) ? pick(pool) : id); cell[c].append(k); cell[c].style.zIndex = 6; later(() => { k.remove(); cell[c].style.zIndex = ''; }, 1150);
+    hearts--; streak = 0; const id = who(p.reg[c]), k = document.createElement('div'), w = Engine.why(p, [...cats], c); k.className = 'k nope'; k.innerHTML = catSVG(foggy(c) ? pick(pool) : id); cell[c].append(k); cell[c].style.zIndex = 6; later(() => { k.remove(); cell[c].style.zIndex = ''; }, 1150);
     Sound.oops(); buzz([40, 40, 40]); drawHearts(true); marks.add(c); later(() => paint(c), 1100); keep();
-    const t = { touch: () => `Too close! ${cname(w.cat)} needs elbow room.`, row: () => `${cname(w.cat)} already has that row.`, col: () => `${cname(w.cat)} already has that column.`, reg: () => foggy(c) ? 'That foggy rug already has its cat.' : `${cname(w.cat)} already has the ${name(p.reg[c])}.`, crate: () => `That crate wants exactly ${w.n} ${w.n === 1 ? 'cat' : 'cats'} touching it.`, empty: () => `If a cat sat there, ${uname(w.u)} would ${w.deep ? 'end up with' : 'have'} no spot left.`, later: () => 'Not there. That would leave another cat with nowhere to sit.' }[w.t]();
-    say(t); (w.why || (w.u ? unitCells(w.u) : [])).forEach(d => { cell[d].classList.add('bad'); later(() => cell[d].classList.remove('bad'), 1300); });
-    if (hearts <= 0) { over_ = true; delete S.cur[key]; save(); later(() => { Sound.meow(.6); modal(`<div class="face">${catSVG('dumpling', { sleep: true })}</div><h2>Nap break</h2><p>${t}</p><p>That's three. Same puzzle, fresh start?</p><button class="big" data-a="r">Try again</button><button class="big quiet" data-a="q">Leave</button>`, { r: () => play(key), q: leave }); }, 1400); }
+    const t = { touch: () => `Too close! ${cname(w.cat)} needs elbow room.`, row: () => `${cname(w.cat)} already has that row.`, col: () => `${cname(w.cat)} already has that column.`, reg: () => foggy(c) ? 'That foggy rug already has its cat.' : `${cname(w.cat)} already has the ${name(p.reg[c])}.`, crate: () => `That crate wants exactly ${w.n} ${w.n === 1 ? 'cat' : 'cats'} touching it.`, empty: () => `If a cat sat there, ${uname(w.u)} would ${w.deep ? 'end up with' : 'have'} nowhere for its own cat.`, later: () => 'Not there. That would leave another cat with nowhere to sit.' }[w.t]();
+    say(t); (w.why || (w.u ? unitCells(w.u) : [])).forEach(d => { cell[d].classList.add('bad'); later(() => cell[d].classList.remove('bad'), 2500); });
+    if (hearts <= 0) { over_ = true; delete S.cur[key]; save(); later(() => { Sound.meow(.6); modal(`<div class="face">${catSVG('dumpling', { sleep: true })}</div><h2>Nap break</h2><p>${t.replace('this row', 'one row').replace('this column', 'one column')}</p><p>That's three. Same puzzle, fresh start?</p><button class="big" data-a="r">Try again</button><button class="big quiet" data-a="q">Leave</button>`, { r: () => play(key), q: leave }); }, 1400); }
   }
   const leave = () => go(lv >= 0 ? 'levels' : 'daily');
   function win() {
@@ -362,12 +396,14 @@ function play(key) {
     S.treats += earn;
     const c = lv >= 0 && CATS.find(c => c.at === lv + 1 && !S.met.includes(c.id)); if (c) { S.met.push(c.id); if (S.room.length < 5) S.room.push(c.id); }
     const end = lv >= 0 && lv % 10 === 9 && !S.seen['b' + ch]; save();
-    cell.forEach(e => e.classList.remove('dim'));
+    unlight();
     say('Everybody has a spot! Purrfect.');
-    later(() => { Sound.win(); buzz([20, 60, 20, 60, 40]); [...cats].sort((a, b) => a - b).forEach((c, i) => later(() => $('.k', cell[c])?.classList.add('wave'), i * 90)); burst(...mid(board), 'conf', 40); }, 900);
+    later(() => { Sound.win(); buzz([20, 60, 20, 60, 40]); [...cats].sort((a, b) => a - b).forEach((c, i) => later(() => $('.k', cell[c])?.classList.add('wave'), i * 90));
+      const [x, y] = mid(board); burst(x, y, 'conf', 40); rain(st === 3 ? 90 : 45); shout(st === 3 ? 'Purrfect!' : 'You did it!', x, y - board.offsetHeight * .1, 46);
+      if (st === 3) [500, 950, 1400].forEach((t, i) => later(() => { if (!board.isConnected) return; const b = board.getBoundingClientRect(); burst(b.left + b.width * [.2, .8, .5][i], b.top + b.height * [.3, .25, .6][i], 'star', 14); Sound.swish(); }, t)); }, 900);
     later(() => { if (screen !== 'play' || !board.isConnected) return;
-      modal(`<h2>${st === 3 ? pick(['Purrfect!', 'Flawless floof!', 'Top cat!']) : pick(['Cosy!', 'All seated!', 'Nicely napped!'])}</h2>${stars(st)}<p>${st === 3 ? 'No mistakes, no big hints.' : hearts < 3 ? 'Keep all three hearts for another star.' : 'Skip "Tell me more" for another star.'}</p><p class="treat" style="justify-content:center;font-size:21px">${fish}+${earn}</p>${bonus ? `<p>${bonus}</p>` : ''}<button class="big" data-a="n">${c ? 'What\'s that noise?' : end ? 'What happens next?' : lv >= 0 && lv < 49 ? 'Next level' : key[0] === 'n' ? 'Another one' : 'Done'}</button>${st < 3 ? '<button class="big quiet" data-a="r">Play it again</button>' : ''}`, { r: () => chain(() => play(key)), n: () => chain(next) });
-      [0, 1, 2].slice(0, st).forEach(i => later(() => Sound.coin(i * 2), 200 + i * 180)); }, 2700);
+      modal(`<h2>${st === 3 ? pick(['Purrfect!', 'Flawless floof!', 'Top cat!']) : pick(['Cosy!', 'All seated!', 'Nicely napped!'])}</h2>${stars(st)}<p>${st === 3 ? 'No mistakes, no big hints.' : hearts < 3 ? 'Keep all three hearts for another star.' : 'Solve it without "Show me" for another star.'}</p><p class="treat" style="justify-content:center;font-size:21px">${fish}+${earn}</p>${bonus ? `<p>${bonus}</p>` : ''}<button class="big" data-a="n">${c ? 'What\'s that noise?' : end ? 'What happens next?' : lv >= 0 && lv < 49 ? 'Next level' : key[0] === 'n' ? 'Another one' : 'Done'}</button>${st < 3 ? '<button class="big quiet" data-a="r">Play it again</button>' : ''}`, { r: () => chain(() => play(key)), n: () => chain(next) });
+      [0, 1, 2].slice(0, st).forEach(i => later(() => { Sound.stamp(i); buzz(25); const e = $$('.card .stars svg')[i]; if (e) burst(...mid(e), 'star', 5); }, 330 + i * 260)); }, 3100);
     const next = () => { if (lv >= 49) return go('home'); if (lv >= 0) return enter(lv + 1); if (key[0] === 'n') return play(`n${n}.${++S.nap}.${Math.random() * 1e9 | 0}`); go('daily'); };
     const chain = then => { const b = () => end ? story(CH[ch].b, CH[ch].bg, (lv + 1) / 50, () => { S.seen['b' + ch] = 1; save(); then(); }) : then(); c ? gift(c, b) : b(); };
   }
@@ -391,28 +427,36 @@ function play(key) {
     const r = $('.grid').getBoundingClientRect(), s = r.width / n, dx = ev.clientX - down.x, dy = ev.clientY - down.y, k = Math.ceil(Math.hypot(dx, dy) / (s / 3)) || 1;
     for (let i = 1; i <= k; i++) stroke1(at({ clientX: down.x + dx * i / k, clientY: down.y + dy * i / k })); down.x = ev.clientX; down.y = ev.clientY;
   };
-  function stroke1(c) { if (c >= 0 && setMark(c, down.on, down.rec)) { Sound.paw(down.n++); buzz(6); cell[c].classList.remove('tgt'); } }
+  const down0 = d => d.on ? d.rec.length : 0;
+  function stroke1(c) { if (c >= 0 && setMark(c, down.on, down.rec)) { Sound.paw(down.n++, true); buzz(6); } }
   board.onpointerup = ev => {
     const d = down; down = null; if (!d || over_) return;
-    if (d.drag) { if (d.rec.length) { undo.push(d.rec); keep(); settle(); } last.c = -1; return; }
+    if (d.drag) { if (d.rec.length) { undo.push(d.rec); keep(); settle();
+      if (down0(d) >= 5) { d.rec.forEach(([c], i) => later(() => { const m = $('.mk', cell[c]); if (m) { m.classList.add('wig'); later(() => m.classList.remove('wig'), 420); } }, i * 26)); const [x, y] = mid(cell[d.rec[d.rec.length - 1][0]]); burst(x, y, 'star', 3); Sound.swish(); } } last.c = -1; return; }
     const c = d.c; if (cats.has(c)) return; if (blocked(c)) { say(c in p.cr ? `Exactly ${p.cr[c]} ${p.cr[c] === 1 ? 'cat touches' : 'cats touch'} this crate, corners included.` : 'Hot! Nobody sits there.'); return; }
     if (mode === 'cat') return put(c);
     const now = performance.now();
     if (last.c === c && now - last.t < 340) { last.c = -1; if (undo.length && undo[undo.length - 1][0]?.[0] === c) undo.pop(); return put(c); }
-    last = { c, t: now }; const rec = [], on = !marks.has(c); setMark(c, on, rec); undo.push(rec); on ? Sound.paw(c % 5) : Sound.unpaw(); buzz(8); keep(); cell[c].classList.remove('tgt');
+    last = { c, t: now }; const rec = [], on = !marks.has(c); setMark(c, on, rec); undo.push(rec); on ? Sound.paw(c % 5) : Sound.unpaw(); buzz(8); keep();
     later(settle, 360);
   };
   board.onpointercancel = () => { down = null; };
-  function settle() { if (over_ || last.c >= 0 && performance.now() - last.t < 340) return; if (hint && hint.kill && hint.kill.every(c => marks.has(c))) { clearHint(); say('Spot on!'); } }
+  function settle() { if (over_ || last.c >= 0 && performance.now() - last.t < 340) return; if (hint && hint.kill && hint.kill.every(c => marks.has(c))) { const h = hint; clearHint(); cheer(h, true); } }
   $('#un').onclick = () => { const r = undo.pop(); if (!r) return say('Nothing to undo. Seated cats stay put: they\'re right!'); r.forEach(([c, on]) => setMark(c, !on)); Sound.unpaw(); keep(); };
+  $('#re').onclick = () => {
+    if (over_) return;
+    if (!marks.size && cats.size === p.giv.length && hearts === 3) return say('This board is already fresh. Go for it!');
+    keep(); const was = S.cur[key]; delete S.cur[key]; save(); Sound.sweep(); buzz([10, 30, 10, 30, 10]); play(key, was);
+  };
   $('#hi').onclick = help; $('#bk').onclick = leave; $('#st').onclick = settings;
-  $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; $$('[data-m]').forEach(x => x.classList.toggle('on', x === b)); Sound.paw(2); say(mode === 'cat' ? 'Now one tap seats a cat. Careful!' : 'Tap or drag for X\'s. Double-tap for a cat.'); });
+  $$('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; $$('[data-m]').forEach(x => x.classList.toggle('on', x === b)); Sound.tap(); say(mode === 'cat' ? 'Now one tap seats a cat. Careful!' : 'Tap or drag for X\'s. Double-tap for a cat.'); });
   autoPaws(); redraw();
   const t = setInterval(() => { const k = pick($$('.k', board)); if (!k || over_) return; const a = Math.random() < .6 ? 'blink' : 'idle'; k.classList.add(a); later(() => k.classList.remove(a), 750); }, 1500);
   stop = () => { clearInterval(t); };
   // first words
   const lesson = T.find(t => t.at === lv);
-  if (lv === 0) say('Drag your finger across tiles to X them all at once. Double-tap to seat a cat.');
+  if (before) { cell.forEach((e, c) => later(() => { e.classList.add('jig'); later(() => e.classList.remove('jig'), 520); }, (c % n + (c / n | 0)) * 28)); say('Fresh board, full hearts!', [['Put it back', () => { S.cur[key] = before; save(); Sound.sweep(); play(key); }]]); }
+  else if (lv === 0) say('Drag your finger across tiles to X them all at once. Double-tap to seat a cat.');
   else if (ch > 0 && lv % 10 === 0) say(CH[ch].twist);
   else idleSay();
   if (lesson && !S.seen['T' + lv]) modal(`<h2>${lesson.name}</h2>${mini(lesson.m)}<p class="left">${lesson.text}</p><p class="sud">${lesson.sud}</p><button class="big" data-a="x">Let me try</button>`, { x: () => { S.seen['T' + lv] = 1; save(); shut(); } });

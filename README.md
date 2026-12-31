@@ -7,6 +7,8 @@ A fat-cat logic puzzle for phones. One cat per row, column and rug; no cats touc
 - `node tools/check.js` proves every puzzle has exactly one answer; `node tools/lesson-check.js` checks the lesson pictures.
 - `node tools/shots.js <folder> a` and `... b` play through the game at iPhone size (run both at once); `touch.js` tests real finger drags; `nap-check.js` the endless boards; `quick.js <folder>` lessons and hints at three sizes. All need Playwright.
 
+- `node tools/hint-check.js` solves every board from hints alone; `node tools/sound-check.js` measures the sounds (an X must be a squish, not a beep; nothing may clip).
+
 Progress is saved in the browser under `chonkdoku1`: keep that key and the level order, or old saves break.
 
 ## Hosting

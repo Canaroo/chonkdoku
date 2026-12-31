@@ -130,14 +130,8 @@
   }
   // Next useful hint given placed cats and the player's own marks.
   function hint(p, cats, marks) {
-    const s = start(p, cats); let st;
-    while ((st = next(s))) {
-      if (st.place != null) return st;
-      const fresh = st.kill.filter(c => !marks.has(c));
-      if (fresh.length) return { ...st, kill: fresh };
-      apply(s, st);
-    }
-    return null;
+    const s = start(p, cats); for (const c of marks) s.cand[c] = 0; // her X's are checked first, so they can be trusted
+    return next(s);
   }
   // Why is this spot wrong?
   function why(p, cats, cell) {

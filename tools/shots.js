@@ -10,7 +10,7 @@ const at=async c=>{const x=await pg.locator(`.board .c[data-i="${c}"]`).bounding
 const dbl=async c=>{const[x,y]=await at(c);await pg.mouse.click(x,y);await pg.mouse.click(x,y)};
 const swipe=async(a,c)=>{const[x,y]=await at(a),[u,v]=await at(c);await pg.mouse.move(x,y);await pg.mouse.down();await pg.mouse.move(u,v,{steps:3});await pg.mouse.up()};
 const st=o=>pg.evaluate(o=>{Object.assign(S,o);save()},o);
-const solve=async(l,snap)=>{const sol=await pg.evaluate(l=>{const p=Engine.open(LEVELS[l]);return p.sol.map((c,r)=>r*p.n+c).filter(c=>!p.giv.includes(c))},l);for(const c of sol){await dbl(c);await w(420)}if(snap){await w(1100);await shot(snap)}await w(snap?2100:3000)};
+const solve=async(l,snap)=>{const sol=await pg.evaluate(l=>{const p=Engine.open(LEVELS[l]);return p.sol.map((c,r)=>r*p.n+c).filter(c=>!p.giv.includes(c))},l);for(const c of sol){await dbl(c);await w(420)}if(snap){await w(1100);await shot(snap)}await w(snap?2600:3400)};
 await pg.goto(url);await w(700);await shot('01-home');
 if(process.argv[3]!=='b'){await pg.click('#play');await w(500);await shot('02-story');for(let i=0;i<4;i++){await pg.click('.story');await w(150)}
 await w(500);await shot('03-level1');
@@ -26,7 +26,7 @@ const met=await pg.evaluate(()=>CATS.map(c=>c.id));
 await st({stars:all(36),met:met.slice(5,17),treats:400,seen:{a0:1,a1:1,a2:1,a3:1,a4:1},cur:{},v:2});
 await pg.evaluate(()=>go('levels'));await w(500);await shot('12-levels');
 for(const [i,l] of [1,3,6,14].entries()){await pg.evaluate(l=>play('l'+l),l);await w(500);await shot('13-lesson'+i)}
-for(const l of [16,29,36,49]){await pg.evaluate(l=>play('l'+l),l);await w(400);await pg.click('#hi');await w(300);if(l===29)await pg.click('.say button');await w(300);await shot('14-level'+(l+1))}
+for(const l of [16,29,36,49]){await pg.evaluate(l=>play('l'+l),l);await w(400);await pg.click('#hi');await w(300);if(l===29)await pg.click('.bs button');await w(300);await shot('14-level'+(l+1))}
 await pg.evaluate(()=>go('daily'));await w(400);await shot('15-daily');
 await pg.click('#go');await w(500);const ds=await pg.evaluate(()=>{const p=Engine.open(dailyOf(today()));return p.sol.map((c,r)=>r*p.n+c).filter(c=>!p.giv.includes(c))});for(const c of ds.slice(0,3)){await dbl(c);await w(800)}await shot('16-dailyplay');
 await pg.evaluate(()=>go('daily'));await pg.click('[data-n="10"]');await pg.click('#nap');await w(900);console.log('nap board',await pg.locator('.board .c').count());

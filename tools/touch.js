@@ -16,4 +16,7 @@ await drag(0,8,12,5);assert(!(await marks()).some(i=>i<9));console.log('dragging
 await p.click('#un');assert(row(0).filter(i=>i!==4).every((i,_,a)=>true)&&(await marks()).filter(i=>i<9).length===9);console.log('undo brings them back');
 await T('touchStart',await at(80));await w(1200);await T('touchEnd');assert.equal(await hearts(),3);assert.equal(await p.locator('.board .k').count(),0);console.log('resting finger never seats a cat');
 const s=await p.evaluate(()=>{const q=Engine.open(LEVELS[9]);return q.sol.map((c,r)=>r*q.n+c)});await w(400);await tap(s[5]);await tap(s[5]);await w(1100);assert.equal(await p.locator('.board .k').count(),1);console.log('double-tap seats a cat');
+await tap(s[7]);await tap(s[7]);await w(800);if(out)await p.screenshot({path:out+'/t-praise.png'});assert(await p.locator('.shout').count()>0);console.log('praise pops up');
+await w(1500);const kb=await p.evaluate(()=>JSON.stringify(S.cur.l9));await p.click('#re');await w(500);if(out)await p.screenshot({path:out+'/t-restart.png'});assert.equal(await p.locator('.board .k').count(),0);assert.equal((await marks()).length,0);assert.equal(await hearts(),3);console.log('restart: one tap, clean board');
+await p.click('.bs button');await w(300);assert.equal(await p.evaluate(()=>JSON.stringify(S.cur.l9)),kb);assert.equal(await p.locator('.board .k').count(),2);console.log('put it back restores everything');
 assert.equal(await p.evaluate(()=>scrollY),0);console.log('errors',errs);assert(!errs.length);await b.close()})().catch(e=>{console.error(e);process.exit(1)});
