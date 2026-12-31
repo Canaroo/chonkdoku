@@ -61,10 +61,12 @@ svg{display:block}.cat{width:100%;height:100%;overflow:visible}
 .bar h1{font-size:18px;flex:1}.bar h1 small{display:block;font:500 14px Fredoka,sans-serif;opacity:.9;margin-top:1px}
 .hearts{display:flex;gap:3px}.hearts svg{width:27px;height:27px;transition:transform .4s}.hearts .off{transform:scale(.72);opacity:.38;filter:grayscale(1)}
 .hearts .pop{animation:pop .7s}@keyframes pop{30%{transform:scale(1.7) rotate(-14deg)}}
-.crew{display:flex;justify-content:center;gap:3px;height:36px;margin:4px 10px 6px}
-.crew div{flex:0 1 36px;align-self:center;aspect-ratio:1;filter:brightness(0) opacity(.28);transition:filter .3s,transform .5s cubic-bezier(.3,2,.5,1)}
-.crew[hidden]{display:none}
-.crew .in{filter:none;transform:scale(1.1)}
+.crew{display:flex;justify-content:center;gap:7px;height:44px;margin:4px 12px 8px;flex:none}.crew.many{height:34px;gap:5px;margin-block:2px 6px}
+.crew div{position:relative;flex:0 1 42px;max-width:42px;align-self:center;aspect-ratio:1}.many div{flex-basis:32px}
+.crew svg{position:relative;filter:brightness(0) opacity(.28);transition:filter .3s}
+/* a seated cat gets a tile in its rug's colour, just like on the board */
+.crew .in:before{content:"";position:absolute;inset:0;border-radius:22%;background:var(--c);background-size:14px 14px;box-shadow:0 0 0 2px #fffdf7,0 3px 0 2px #0000002e}.pats .crew .in:before{background-image:var(--p)}
+.crew .in{animation:tile .5s cubic-bezier(.3,2,.5,1)}@keyframes tile{from{transform:scale(.4) rotate(-14deg)}}.crew .in svg{filter:none}
 .stage{flex:1;min-height:0;display:grid;place-items:center;container-type:size}
 .board{--s:min(100cqw - 16px,100cqh - 6px,540px);width:var(--s);height:var(--s);position:relative;touch-action:none;background:#fffdf7;border-radius:20px;padding:7px;box-shadow:0 7px 0 #0000002e}
 .grid{position:relative;width:100%;height:100%}
@@ -202,6 +204,6 @@ svg{display:block}.cat{width:100%;height:100%;overflow:visible}
 .mk.wig{animation:wig .4s}@keyframes wig{40%{transform:translateY(-22%) scale(1.35) rotate(14deg)}}
 .board.near{animation:near .5s 3}@keyframes near{50%{transform:scale(1.018)}}
 #fx svg{width:100%;height:100%}@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(var(--z));opacity:0}}
-@media(max-height:640px){.won{gap:6px}.won .stars svg{width:44px;height:44px}.show{height:112px}.talk2{font-size:15px;padding-block:7px 9px}.won .plain{min-height:38px}.crown h1{font-size:26px}.coach{height:122px}.coach .say{height:114px;font-size:15px;padding-block:6px}.crew{height:28px;margin:0 0 4px}.crew div{flex-basis:28px}.tools>button{min-height:50px}.home .act{gap:12px;padding-block:12px 16px}.big{padding-block:10px 12px}}
+@media(max-height:640px){.won{gap:6px}.won .stars svg{width:44px;height:44px}.show{height:112px}.talk2{font-size:15px;padding-block:7px 9px}.won .plain{min-height:38px}.crown h1{font-size:26px}.coach{height:122px}.coach .say{height:114px;font-size:15px;padding-block:6px}.crew{height:32px;margin:2px 8px 5px}.crew div{flex-basis:29px}.crew.many{display:none}.tools>button{min-height:50px}.home .act{gap:12px;padding-block:12px 16px}.big{padding-block:10px 12px}}
 @media(max-width:350px){.coach{height:136px}.coach .say{height:128px;font-size:14px}.tools{gap:6px}.tools>button,.sw button{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}

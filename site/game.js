@@ -385,7 +385,7 @@ function play(key, before) {
   const title = lv >= 0 ? `Level ${lv % 10 + 1}` : key[0] === 'd' ? 'Daily puzzle' : 'Nap Club';
   const sub = key[0] === 'd' ? new Date(...key.slice(1).split('-').map((x, i) => +x - (i === 1))).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : lv >= 0 ? CH[ch].name : 'A surprise puzzle';
   app.innerHTML = `<section class="page play" style="background:${bg}"><div class="bar"><button class="ic" id="bk" aria-label="Back">${ICO.back}</button><h1>${title}<small>${sub}${n > 8 ? `<span id="ct"></span>` : ''}</small></h1><div class="hearts"></div><button class="ic" id="st" aria-label="Settings">${ICO.gear}</button></div>
-    <div class="crew" ${n > 8 ? 'hidden' : ''}>${[...Array(n)].map((_, r) => `<div data-r="${r}">${catSVG(who(r))}</div>`).join('')}</div>
+    <div class="crew ${n > 8 ? 'many' : ''}">${[...Array(n)].map((_, r) => `<div data-r="${r}" style="${rug(r)}">${catSVG(who(r))}</div>`).join('')}</div>
     <div class="stage"><div class="board" style="--n:${n}"><div class="grid">${[...Array(N)].map((_, c) => `<div class="c" data-i="${c}" style="${pos(c, n)}"><i></i></div>`).join('')}</div></div></div>
     <div class="coach"><div class="who">${catSVG(ch > 0 ? CH[ch].by : 'pudge')}</div><div class="say" role="status"></div></div>
     <div class="tools"><button id="un">${ICO.undo}Undo</button><button id="re">${ICO.redo}Restart</button><div class="sw"><button data-m="paw" class="on">${pawC}Mark</button><button data-m="cat">${ICO.cat}Cat</button></div><button id="hi">${ICO.bulb}Hint</button></div></section>`;

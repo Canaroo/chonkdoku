@@ -13,4 +13,5 @@ node tools/quick.js "$1" &
 node tools/nap-check.js &
 node tools/players.js "$1" &
 node tools/backup.js "$1" &
+node tools/crew.js "$1" &
 wait
