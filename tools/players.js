@@ -12,12 +12,12 @@ const { chromium, devices } = require('playwright'), assert = require('assert'),
   await p.fill('#nm', '<b>Zo&"'); await p.click('[data-c=mochi]'); await p.click('[data-a=ok]'); await w(900); await shot('home');
   assert.match(await p.textContent('#me'), /<b>Zo&"/); assert.deepEqual(await p.evaluate(() => [S.stars[2], S.treats, points(S)]), [2, 55, 800]); console.log('old progress kept, odd names safe, taken names refused');
   await p.click('[data-go=scores]'); await w(300); await shot('scores0'); await w(900); await shot('scores1'); await w(900);
-  assert.equal(await p.textContent('#rk'), '#9'); assert.equal(await p.textContent('.rw.me .pt'), '800');
-  assert(await p.evaluate(() => { const a = document.querySelector('.crown').getBoundingClientRect(), m = document.querySelector('.rw.me').getBoundingClientRect(); return a.top >= 0 && a.bottom < m.top && m.bottom < innerHeight - 60; }), 'rank and own row both in view'); assert.equal(await p.locator('.rw').count(), 11); console.log('800 points ranks 9th of 11');
+  assert.equal(await p.textContent('#rk'), '#13'); assert.equal(await p.textContent('.rw.me .pt'), '800');
+  assert(await p.evaluate(() => { const a = document.querySelector('.crown').getBoundingClientRect(), m = document.querySelector('.rw.me').getBoundingClientRect(); return a.top >= 0 && a.bottom < m.top && m.bottom < innerHeight - 60; }), 'rank and own row both in view'); assert.equal(await p.locator('.rw').count(), 15); console.log('800 points ranks 13th of 15');
   await p.click('#sw'); await p.click('[data-a=new]'); await p.fill('#nm', 'Dad'); await p.click('[data-a=ok]'); await w(700);
   assert.deepEqual(await p.evaluate(() => [S.stars, S.treats, S.met]), [{}, 0, []]); await p.evaluate(() => { S.stars[0] = 1; save(); });
   await p.click('#me'); await w(500); await shot('who'); await p.click('[data-a=p][data-i="0"]'); await w(300); assert.equal(await p.evaluate(() => points(S)), 800);
-  await p.click('[data-go=scores]'); await w(1200); assert.equal(await p.locator('.rw').count(), 12); assert.match(await p.textContent('.rows'), /Dad/); console.log('two players, two save spots, both ranked');
+  await p.click('[data-go=scores]'); await w(1200); assert.equal(await p.locator('.rw').count(), 16); assert.match(await p.textContent('.rows'), /Dad/); console.log('two players, two save spots, both ranked');
   await p.reload(); await w(500); assert.match(await p.textContent('.card h2'), /Who/); await p.click('[data-a=p][data-i="1"]'); await w(200); assert.equal(await p.evaluate(() => points(S)), 100); console.log('asks who is playing after a reload');
   await p.click('.gear'); await p.click('[data-a=r]'); await p.click('[data-a=y]'); await w(200); await p.reload(); await w(400);
   assert.deepEqual(await p.evaluate(() => [points(S), points(read('chonkdoku1'))]), [0, 800]); console.log('start over really resets, and only that player');

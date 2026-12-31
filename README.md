@@ -3,7 +3,7 @@
 A fat-cat logic puzzle for phones. One cat per row, column and rug; no cats touching. Plain static files, no build step.
 
 - `site/` is the whole game: `engine.js` (rules, human-style solver, generator), `levels.js` (generated), `cats.js` (who's who), `room.js` (furniture), `sound.js`, `scenes.js` (backdrops), `game.js` (screens and touch), `style.css`.
-- `node tools/build-levels.js` remakes the 50 levels and 364 dailies (about 10 minutes, on all cores).
+- `node tools/build-levels.js` remakes the 100 levels and 364 dailies (about 10 minutes, on all cores; add `more` to only make missing ones).
 - `node tools/check.js` proves every puzzle has exactly one answer; `node tools/lesson-check.js` checks the lesson pictures.
 - `node tools/shots.js <folder> a` and `... b` play through the game at iPhone size (run both at once); `touch.js` tests real finger drags; `nap-check.js` the endless boards; `quick.js <folder>` lessons and hints at three sizes. All need Playwright.
 
@@ -21,7 +21,7 @@ Players, their separate saves and the Top Cats scoreboard live only on the devic
 
 Settings > Back up my game makes a code (letters and digits only) that restores one player's game on any device. Codes are checked value by value when read, so a broken or hand-made one can't harm a save.
 
-Progress is saved in the browser under `chonkdoku1`: keep that key and the level order, or old saves break.
+Progress is saved in the browser under `chonkdoku1`: keep that key and the order of `LEVELS`, or old saves break. `ORDER` in `game.js` decides when each level is played: 20 per place, boards 50 to 99 woven between the first 50.
 
 ## Pictures
 

@@ -12,7 +12,7 @@ run tools/shots.js "$1" a & run tools/shots.js "$1" b & run tools/touch.js "$1" 
 wait
 run tools/quick.js "$1" & run tools/nap-check.js & run tools/players.js "$1" &
 wait
-run tools/update-check.js & run tools/backup.js "$1" & run tools/crew.js "$1" &
+run tools/update-check.js & run tools/hundred-check.js "$1" & run tools/backup.js "$1" & run tools/crew.js "$1" &
 wait
 run tools/rooms-check.js "$1"
 run tools/hint-look.js "$1"

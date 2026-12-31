@@ -6,7 +6,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // ---------- saved progress ----------
 const KEY = 'chonkdoku1', WHO = 'chonkdoku-players';
-const VERSION = '2.3'; // shown on the home screen
+const VERSION = '2.4'; // shown on the home screen
 const fresh = () => ({ stars: {}, treats: 0, items: [], seen: { pats: 1 }, daily: {}, room: ['biscuit', 'dumpling', 'mochi'], met: [], cur: {}, nap: 0, napw: 0, shown: 0, homes: {}, doors: [], spot: {}, run: 0, v: 2, set: { snd: true, mus: true, auto: false, pat: true, buzz: true } });
 const S = fresh();
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -28,12 +28,19 @@ function become(i) { save(); P.now = i; saveWho(); load(read(slot(me()))); save(
 // Score: every star is 100 points, every Nap Club puzzle is 50.
 const sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0), points = o => o ? (sum(o.stars) + sum(o.daily)) * 100 + (o.napw || 0) * 50 : 0;
 const cpu = (name, pts, base, fur, dark, belly) => ({ name, pts, cpu: 1, cat: { ...CAT[base], fur, dark, belly, art: 'cpu-' + name.toLowerCase().replace(/\W/g, '') } });
-const RIVALS = [cpu('Tater', 200, 'dumpling', '#e6c48f', '#bf9558', '#fbeed2'), cpu('Boots', 600, 'wobbles', '#6d7f9c', '#4c5b76', '#ffffff'), cpu('Sprinkles', 1200, 'mochi', '#ffe3ee', '#f58fb8', '#ffffff'), cpu('Gravy', 2100, 'meatball', '#a9745a', '#7d4f3a', '#dcb39c'), cpu('Miso', 3300, 'waffles', '#e9b872', '#b98237', '#fff0d2'), cpu('Zoomer', 4800, 'disco', '#8ed3c7', '#4fa598', '#e4f7f3'), cpu('Pretzel', 6600, 'pancake', '#c58b4e', '#8f5d2b', '#f0d5b0'), cpu('Sushi', 8700, 'flop', '#f2a08c', '#cc6f5b', '#ffe8e1'), cpu('Marshmallow', 11100, 'nimbus', '#fff1f4', '#efc3ce', '#ffffff'), cpu('Queen Nugget', 14000, 'butterball', '#ffd873', '#d9a432', '#fff6d6')];
+const RIVALS = [cpu('Tater', 200, 'dumpling', '#e6c48f', '#bf9558', '#fbeed2'), cpu('Boots', 600, 'wobbles', '#6d7f9c', '#4c5b76', '#ffffff'), cpu('Sprinkles', 1200, 'mochi', '#ffe3ee', '#f58fb8', '#ffffff'), cpu('Gravy', 2100, 'meatball', '#a9745a', '#7d4f3a', '#dcb39c'), cpu('Miso', 3300, 'waffles', '#e9b872', '#b98237', '#fff0d2'), cpu('Zoomer', 4800, 'disco', '#8ed3c7', '#4fa598', '#e4f7f3'), cpu('Pretzel', 6600, 'pancake', '#c58b4e', '#8f5d2b', '#f0d5b0'), cpu('Sushi', 8700, 'flop', '#f2a08c', '#cc6f5b', '#ffe8e1'), cpu('Marshmallow', 11100, 'nimbus', '#fff1f4', '#efc3ce', '#ffffff'), cpu('Queen Nugget', 14000, 'butterball', '#ffd873', '#d9a432', '#fff6d6'), cpu('Toffee', 17500, 'crumpet', '#c8874a', '#935a2a', '#f3d8b0'), cpu('Bao', 21500, 'ramen', '#fff3e2', '#e0b48c', '#ffffff'), cpu('Rocky Road', 26000, 'baron', '#8d5f4c', '#603c30', '#e3bfa8'), cpu('Emperor Pom', 31000, 'marble', '#f3b6c6', '#d17f98', '#fff0f4')];
 function ranking(mine = points(S)) {
   return [...RIVALS, ...P.list.map((p, i) => ({ name: p.name || 'You', cat: p.cat, me: i === P.now, pts: i === P.now ? mine : points(read(slot(p))) }))].sort((a, b) => b.pts - a.pts || (b.me ? 1 : 0) - (a.me ? 1 : 0));
 }
 const rankOf = mine => ranking(mine).findIndex(x => x.me) + 1, ahead = mine => { const a = ranking(mine), i = a.findIndex(x => x.me); return a[i - 1]; };
-const doneCount = () => { let i = 0; while (S.stars[i]) i++; return i; };
+// A level's number in LEVELS (and in saves) never changes. ORDER is where it comes in the game: twenty per place, with
+// boards 50 to 99, which arrived later, woven between the first fifty. POS is the way back.
+const STAGE = 20, ORDER = [0, 1, 2, 3, 4].flatMap(ch => [0, 1, 50, 2, 51, 3, 52, 4, 53, 5, 54, 55, 6, 56, 7, 57, 8, 58, 59, 9].map(j => ch * 10 + j)), ALL = ORDER.length;
+const POS = []; ORDER.forEach((id, i) => { POS[id] = i; });
+// How far along: one past the furthest level finished. Someone who played before the extra levels came can have gaps behind them.
+const front = () => { for (let i = ALL; i; i--) if (S.stars[ORDER[i - 1]]) return i; return 0; };
+const gapFrom = (i = 0) => { const f = front(); for (; i < f; i++) if (!S.stars[ORDER[i]]) return i; return -1; };
+const gaps = () => ORDER.slice(0, front()).filter(id => !S.stars[id]).length;
 const owned = () => CATS.filter(c => c.at === 0 || S.met.includes(c.id));
 // ---------- secret cats ----------
 // S.room is who lives in the Den; S.homes has the other rooms. S.spot = { item: [room number, x, y] }, room -1 is put away. S.run = perfect wins in a row.
@@ -143,7 +150,7 @@ function go(to, ...a) {
   document.body.classList.toggle('pats', S.set.pat);
   stop(); stop = () => {}; Sound.purr(false); over.innerHTML = ''; screen = to; Sound.mood(to === 'room' ? 'room' : 'home');
   nav.hidden = to === 'play';
-  nav.innerHTML = TABS.map(([k, t, i]) => `<button data-go="${k}" class="${k === to ? 'on' : ''}"${k === to ? ' aria-current="page"' : ''}>${i}${t}${k === 'cats' && waiting().length ? '<i class="dot"></i>' : ''}</button>`).join('');
+  nav.innerHTML = TABS.map(([k, t, i]) => `<button data-go="${k}" class="${k === to ? 'on' : ''}"${k === to ? ' aria-current="page"' : ''}>${i}${t}${k === 'cats' && waiting().length || k === 'levels' && !S.seen.more && gaps() ? '<i class="dot"></i>' : ''}</button>`).join('');
   VIEW[to](...a); freshen();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { Sound.tap(); go(b.dataset.go); } });
@@ -181,28 +188,28 @@ const DAY = 864e5, SETS = ['snd', 'mus', 'auto', 'pat', 'buzz'], check = t => { 
 function makeCode() {
   const days = Object.keys(S.daily).sort(), t0 = Date.parse(days[0]), d = []; days.forEach(k => { d[Math.round((Date.parse(k) - t0) / DAY)] = S.daily[k]; });
   const cur = {}; for (const k in S.cur) if (k[0] === 'l') { const c = S.cur[k]; cur[k.slice(1)] = [c.cats, c.marks, c.hearts, +!!c.asked]; }
-  const o = { n: me().name, c: me().cat, s: [...Array(50)].map((_, i) => S.stars[i] || 0).join(''), t: S.treats, i: S.items, e: Object.keys(S.seen), d: days.length ? [days[0], Array.from(d, x => x || 0).join('')] : 0, r: S.room, m: S.met, x: cur, p: S.nap, w: S.napw, h: S.homes, g: S.doors, f: S.spot, u: S.run, o: SETS.map(k => +!!S.set[k]).join('') };
+  const o = { n: me().name, c: me().cat, s: [...Array(ALL)].map((_, i) => S.stars[i] || 0).join(''), t: S.treats, i: S.items, e: Object.keys(S.seen), d: days.length ? [days[0], Array.from(d, x => x || 0).join('')] : 0, r: S.room, m: S.met, x: cur, p: S.nap, w: S.napw, h: S.homes, g: S.doors, f: S.spot, u: S.run, o: SETS.map(k => +!!S.set[k]).join('') };
   let hex = '1'; for (const b of new TextEncoder().encode(JSON.stringify(o))) hex += b.toString(16).padStart(2, '0');
   const body = BigInt('0x' + hex).toString(36); return ('chonk1' + body + check(body)).toUpperCase();
 }
 // Returns { name, cat, save }, or null. A code can come from anywhere, so every value is checked and nothing unknown gets through.
 function readCode(text) {
-  for (const t of [text, text.replace(/\s+/g, '')]) for (const m of t.toLowerCase().matchAll(/chonk1([0-9a-z]{7,20000})/g)) try {
+  for (const t of [text, text.replace(/\s+/g, '')]) for (const m of t.toLowerCase().matchAll(/chonk1([0-9a-z]{7,60000})/g)) try {
     const body = m[1].slice(0, -6); if (check(body) !== m[1].slice(-6)) continue;
     let n = 0n; for (let i = 0; i < body.length; i += 10) { const q = body.slice(i, i + 10); n = n * 36n ** BigInt(q.length) + BigInt(parseInt(q, 36)); }
     const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(n.toString(16).slice(1).match(/../g), h => parseInt(h, 16))));
     const num = (v, max) => Number.isInteger(v) && v >= 0 ? Math.min(v, max) : 0, only = (a, ok) => [...new Set(Array.isArray(a) ? a : [])].filter(x => typeof x === 'string' && ok(x)), cat = x => Object.hasOwn(CAT, x), z = fresh();
-    if (/^[0-3]{50}$/.test(o.s)) [...o.s].forEach((c, i) => { if (/[1-3]/.test(c)) z.stars[i] = +c; });
+    if (/^[0-3]{50}([0-3]{50})?$/.test(o.s)) [...o.s].forEach((c, i) => { if (/[1-3]/.test(c)) z.stars[i] = +c; });
     if (Array.isArray(o.d) && /^\d{4}-\d\d-\d\d$/.test(o.d[0]) && /^[0-3]{1,9999}$/.test(o.d[1])) [...o.d[1]].forEach((c, i) => { if (/[1-3]/.test(c)) z.daily[new Date(Date.parse(o.d[0]) + i * DAY).toISOString().slice(0, 10)] = +c; });
     z.treats = num(o.t, 1e6); z.nap = num(o.p, 1e6); z.napw = num(o.w, 1e6);
     z.items = only(o.i, x => Object.hasOwn(ITEM, x)); z.met = only(o.m, cat); z.room = only(o.r, cat).slice(0, FULL); z.run = num(o.u, 1e6);
     const door = x => ROOMS.some(m => m.cost && m.id === x), used = new Set(z.room); z.doors = only(o.g, door);
     for (const m of ROOMS) if (z.doors.includes(m.id) && Object.hasOwn(o.h || {}, m.id)) { z.homes[m.id] = only(o.h[m.id], x => cat(x) && !used.has(x)).slice(0, FULL); z.homes[m.id].forEach(x => used.add(x)); }
     for (const [k, v] of Object.entries(o.f || {})) if (z.items.includes(k) && Array.isArray(v) && v.length === 3 && v.every(Number.isInteger) && v[0] >= -1 && v[0] < ROOMS.length && (v[0] < 1 || z.doors.includes(ROOMS[v[0]].id)) && v[1] >= 0 && v[1] <= 100 && v[2] >= 0 && v[2] <= 100) z.spot[k] = v;
-    only(o.e, x => /^([ab]\d|T\d{1,2}|pats|mv|f(pepper|zippy|giggles|purrl|peek))$/.test(x)).forEach(k => { z.seen[k] = 1; });
+    only(o.e, x => /^([ab]\d|T\d{1,2}|pats|mv|more|f(pepper|zippy|giggles|purrl|peek))$/.test(x)).forEach(k => { z.seen[k] = 1; });
     SETS.forEach((k, i) => { z.set[k] = String(o.o)[i] === '1'; });
     if (!only(o.e, x => x === 'pats').length) z.set.pat = true; // a code from before the faint patterns
-    for (const [k, v] of Object.entries(o.x || {})) if (/^\d{1,2}$/.test(k) && k < 50 && Array.isArray(v)) {
+    for (const [k, v] of Object.entries(o.x || {})) if (/^\d{1,2}$/.test(k) && k < ALL && Array.isArray(v)) {
       const p = Engine.open(LEVELS[k]), sol = p.sol.map((c, r) => r * p.n + c), cells = (a, ok) => [...new Set(a)].filter(c => Number.isInteger(c) && c >= 0 && c < p.n * p.n && ok(c)), cats = cells([...p.giv, ...v[0]], c => sol.includes(c));
       if (cats.length < p.n && v[2] > 0) z.cur['l' + k] = { cats, marks: cells(v[1], c => !cats.includes(c)), hearts: num(v[2], 3), asked: !!v[3] };
     }
@@ -265,29 +272,29 @@ const dailyOf = k => { const n = dayNo(k), dow = (n + 3) % 7, w = Math.floor((n 
 
 const VIEW = {
   home() {
-    const d = doneCount(), all = d >= 50, L = all ? 49 : d, td = today(), pals = (S.room.length ? S.room : ['biscuit']).slice(0, 3);
+    const d = front(), over100 = d >= ALL, gap = over100 ? gapFrom() : -1, all = over100 && gap < 0, L = over100 ? Math.max(gap, 0) : d, td = today(), pals = (S.room.length ? S.room : ['biscuit']).slice(0, 3);
     const hung = (n, x, y, w, h, c = '') => `<g class="cl ${c}"><path d="M${x} -20V${y + h * .3}" stroke="#e8f1ff" stroke-width="1.200"/><image href="art/${n}.webp" x="${x - w / 2}" y="${y}" width="${w}" height="${h}"/></g>`;
     app.innerHTML = `<section class="page home"><svg class="sky" viewBox="0 0 400 700" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${hung('star', 112, 196, 26, 26)}${hung('star', 306, 168, 30, 30, 'b')}${hung('star', 40, 300, 22, 22, 'b')}${hung('star', 364, 318, 24, 24)}${hung('cloud', 66, 214, 88, 38, 'b')}${hung('cloud', 336, 232, 96, 42)}</svg>
-      <header><h1><img src="art/title.webp" alt="Chonkdoku" width="350" height="64"></h1><p>${all ? 'Case closed. The moon is a cat.' : 'Who took a bite out of the moon?'}</p></header>
-      <div class="top"><button class="chipme" id="me" aria-label="Change player"><span>${face(me().cat, { s: 1 })}</span>${esc(me().name || 'You')}</button><button class="gear" aria-label="Settings">${ICO.gear}</button><div class="orb"><div class="halo"></div>${moon(d / 50)}</div></div>
+      <header><h1><img src="art/title.webp" alt="Chonkdoku" width="350" height="64"></h1><p>${over100 ? 'Case closed. The moon is a cat.' : 'Who took a bite out of the moon?'}</p></header>
+      <div class="top"><button class="chipme" id="me" aria-label="Change player"><span>${face(me().cat, { s: 1 })}</span>${esc(me().name || 'You')}</button><button class="gear" aria-label="Settings">${ICO.gear}</button><div class="orb"><div class="halo"></div>${moon(d / ALL)}</div></div>
       <div class="roof"><div class="city" aria-hidden="true"></div>${pals.map((id, i) => `<div class="r" data-p="${id}" style="left:${[8, 38, 68][i]}%">${catSVG(id)}</div>`).join('')}</div>
-      <div class="act"><button class="big sheen" id="play"><i class="bt"></i><i class="bt"></i>${all ? 'Nap Club' : d ? 'Keep going' : 'Play'}<small>${all ? 'Endless new puzzles' : `${CH[L / 10 | 0].name}, level ${L % 10 + 1}`}</small></button>
+      <div class="act"><button class="big sheen" id="play"><i class="bt"></i><i class="bt"></i>${all ? 'Nap Club' : d ? 'Keep going' : 'Play'}<small>${all ? 'Endless new puzzles' : `${CH[L / STAGE | 0].name}, level ${L % STAGE + 1}`}</small></button>
       <div class="two"><button class="big moon" id="day">Daily${S.daily[td] ? ' done' : ''}</button><button class="big quiet" data-go="scores">Top Cats <span class="rk">#${rankOf()}</span></button></div><p class="ver">Version ${VERSION}<span class="get"> · getting the new one...</span></p></div></section>`;
-    $('.gear').onclick = settings; $('#me').onclick = players; $('#play').onclick = () => all ? go('daily') : enter(L); $('#day').onclick = () => go('daily');
+    $('.gear').onclick = settings; $('#me').onclick = players; $('#play').onclick = () => all ? go('daily') : enter(ORDER[L]); $('#day').onclick = () => go('daily');
     $$('.r').forEach(e => e.onpointerdown = () => poke(e, e.dataset.p));
     const t = setInterval(() => { const e = pick($$('.r')); if (e) { e.classList.remove('k', 'idle'); void e.offsetWidth; e.classList.add('k', 'idle'); e.style.inset = ''; } }, 2600); stop = () => clearInterval(t);
     // a hint of depth: the sky and moon lean away from the finger
     const h = $('.home'); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) h.onpointermove = e => { h.style.setProperty('--px', (e.clientX / innerWidth - .5).toFixed(2)); h.style.setProperty('--py', (e.clientY / innerHeight - .5).toFixed(2)); };
   },
   levels() {
-    const d = doneCount();
-    app.innerHTML = `<section class="page" style="padding-bottom:0"><h1 style="font-size:32px">Levels</h1><p style="margin:6px 0 18px">${Object.values(S.stars).reduce((a, b) => a + b, 0)} of 150 stars</p>${CH.map((c, i) => d >= i * 10 ? `<div class="chap" style="${SCENES.css(c.key)}"><h2>${c.name}</h2><p>${c.twist}</p><div class="lv">${[...Array(10)].map((_, j) => { const n = i * 10 + j; return `<button data-l="${n}" class="${n === d ? 'now' : n > d ? 'no' : ''}" ${n > d ? 'disabled' : ''} aria-label="Level ${j + 1}">${j + 1}${n < d ? stars(S.stars[n]) : ''}</button>`; }).join('')}</div></div>` : `<div class="chap shut" style="background-color:${i % 2 ? '#173a73' : '#1d4583'}"><div class="sh">${catSVG(c.by)}</div><div><h2>Not open yet</h2><p style="margin:4px 0 0">${c.teaser} Finish ${CH[i - 1].name} to go there.</p></div></div>`).join('')}</section>`;
+    const d = front(), more = gaps(); if (more && !S.seen.more) { S.seen.more = 1; save(); $('#nav .dot')?.remove(); }
+    app.innerHTML = `<section class="page" style="padding-bottom:0"><h1 style="font-size:32px">Levels</h1><p style="margin:6px 0 18px">${Object.values(S.stars).reduce((a, b) => a + b, 0)} of ${ALL * 3} stars</p>${more ? `<p class="extra">New! ${more} more ${more === 1 ? 'level is' : 'levels are'} waiting in places you've already been. Look for the red dots.</p>` : ''}${CH.map((c, i) => d >= i * STAGE ? `<div class="chap" style="${SCENES.css(c.key)}"><h2>${c.name}</h2><p>${c.twist}</p><div class="lv">${[...Array(STAGE)].map((_, j) => { const n = i * STAGE + j, id = ORDER[n], st = S.stars[id]; return `<button data-l="${id}" class="${n === d ? 'now' : n > d ? 'no' : st ? '' : 'gap'}" ${n > d ? 'disabled' : ''} aria-label="Level ${j + 1}${n < d && !st ? ', new' : ''}">${j + 1}${st ? stars(st) : n < d ? '<em class="nu"></em>' : ''}</button>`; }).join('')}</div></div>` : `<div class="chap shut" style="background-color:${i % 2 ? '#173a73' : '#1d4583'}"><div class="sh">${catSVG(c.by)}</div><div><h2>Not open yet</h2><p style="margin:4px 0 0">${c.teaser} Finish ${CH[i - 1].name} to go there.</p></div></div>`).join('')}</section>`;
     $$('[data-l]').forEach(b => b.onclick = () => enter(+b.dataset.l));
     $('.now')?.scrollIntoView({ block: 'center' });
   },
   daily(ym) {
     const now = new Date(), td = today(), [y, m] = ym || [now.getFullYear(), now.getMonth()], first = new Date(y, m, 1), pad = (first.getDay() + 6) % 7, len = new Date(y, m + 1, 0).getDate();
-    const total = Object.keys(S.daily).length, open = doneCount() >= 10;
+    const total = Object.keys(S.daily).length, open = front() >= STAGE;
     let size = S.napSize || 8;
     const cells = [...Array(len)].map((_, i) => { const k = today(new Date(y, m, i + 1)); return `<button data-d="${k}" class="${k === td ? 'td' : k > td ? 'fut' : ''}" ${k > td ? 'disabled' : ''} aria-label="${k}${S.daily[k] ? ', done' : ''}">${S.daily[k] ? pic('paw') : i + 1}</button>`; }).join('');
     app.innerHTML = `<section class="page"><h1 style="font-size:32px">Daily puzzle</h1><p style="margin-top:6px">A new one every day, easy on Monday and tough by Sunday. Missed one? It waits for you.</p><h2 style="font-size:21px;margin-top:20px">${first.toLocaleDateString(undefined, { month: 'long' })}</h2>
@@ -301,7 +308,7 @@ const VIEW = {
   },
   cats() {
     const have = owned().map(c => c.id), open = ROOMS.filter(m => isOpen(m.id)), knock = waiting()[0], secret = CATS.filter(c => c.how);
-    const card = c => { const h = have.includes(c.id); return `<button data-c="${c.id}" class="${h ? '' : 'no'} ${homeOf(c.id) ? 'inn' : ''}"><span class="f">${catSVG(c)}</span>${h ? c.name : c.how ? 'Secret' : c.id === 'luna' ? 'Who?' : `Level ${c.at}`}</button>`; };
+    const card = c => { const h = have.includes(c.id); return `<button data-c="${c.id}" class="${h ? '' : 'no'} ${homeOf(c.id) ? 'inn' : ''}"><span class="f">${catSVG(c)}</span>${h ? c.name : c.how ? 'Secret' : c.id === 'luna' ? 'Who?' : `Level ${POS[c.at - 1] + 1}`}</button>`; };
     app.innerHTML = `<section class="page"><h1 style="font-size:32px">Your cats</h1><p style="margin-top:6px">${have.length} of ${CATS.length} found. Red ones live in your rooms.</p>${knock ? '<button class="big sheen" id="kn">Somebody is at the door!<small>Tap to let them in</small></button>' : ''}<div class="cats">${CATS.filter(c => !c.how).map(card).join('')}</div>
       <h2 style="font-size:24px;margin-top:30px">Secret cats</h2><p style="margin-top:4px">${secret.filter(c => have.includes(c.id)).length} of ${secret.length} found. Tap a shadow for a riddle.</p><div class="cats">${secret.map(card).join('')}</div></section>`;
     const again = () => { const y = $('.page').scrollTop; go('cats'); $('.page').scrollTop = y; };
@@ -323,9 +330,9 @@ const VIEW = {
     });
   },
   tricks() {
-    const d = doneCount();
+    const d = front();
     app.innerHTML = `<section class="page"><h1 style="font-size:32px">Cat School</h1><p style="margin-top:6px">Every trick here has a twin in real Sudoku.</p><div class="trick"><h2>The rules</h2><p>Every row, every column and every rug gets exactly one cat. Cats never touch, not even at the corners.</p><p>Tap for an X, meaning "no cat here". Drag your finger to X lots of tiles at once, or drag along X's to wipe them. Double-tap to seat a cat.</p></div>
-    ${T.map(t => d >= t.at ? `<div class="trick"><h2>${t.name}</h2><p>${t.text}</p>${mini(t.m)}<p>${t.sud}</p></div>` : `<div class="trick no"><h2>A secret trick</h2><p>Professor Pudge will teach it in ${CH[t.at / 10 | 0].name}, level ${t.at % 10 + 1}.</p></div>`).join('')}</section>`;
+    ${T.map(t => d >= POS[t.at] ? `<div class="trick"><h2>${t.name}</h2><p>${t.text}</p>${mini(t.m)}<p>${t.sud}</p></div>` : `<div class="trick no"><h2>A secret trick</h2><p>Professor Pudge will teach it in ${CH[POS[t.at] / STAGE | 0].name}, level ${POS[t.at] % STAGE + 1}.</p></div>`).join('')}</section>`;
   },
   room(k) { roomView(k); },
   scores() {
@@ -372,7 +379,7 @@ function roomView(k = inRoom, fresh) {
   const sale = ITEMS.filter(t => (t.r || 0) === no && !S.items.includes(t.id)), boxed = CATS.filter(c => c.how === 'box'), next = boxed.find(c => !S.met.includes(c.id)), price = BOXES[boxed.indexOf(next)], crowd = livers(k);
   const zOf = (t, y) => Math.round(t.wall ? 1 : t.back ? 2 : t.front ? y * 10 + 20 : y * 10 - 60), at = {}; its.forEach(t => { const [, x, y] = spotOf(t); at[t.id] = { x, y }; mask(t.id); });
   const card = (t, a, sub, c = '') => `<button data-${a}="${t.id}" class="${c}"><span class="pic">${t.pic || itemSVG(t)}</span>${t.name}${sub}</button>`;
-  app.innerHTML = `<section class="page roomp"><div class="room ${k} ${open ? '' : 'closed'}"><div class="wall"></div>${k === 'den' ? `<div class="win"><span class="wm">${moon(doneCount() / 50)}</span>${pic('window', 108)}</div>` : k === 'garden' ? `<div class="gmoon">${moon(doneCount() / 50)}</div>` : ''}
+  app.innerHTML = `<section class="page roomp"><div class="room ${k} ${open ? '' : 'closed'}"><div class="wall"></div>${k === 'den' ? `<div class="win"><span class="wm">${moon(front() / ALL)}</span>${pic('window', 108)}</div>` : k === 'garden' ? `<div class="gmoon">${moon(front() / ALL)}</div>` : ''}
     ${its.map(t => `<div class="it ${t.id === fresh ? 'new' : ''}" data-i="${t.id}" style="left:${at[t.id].x}%;top:${at[t.id].y}%;width:${t.w}%;z-index:${zOf(t, at[t.id].y)}">${itemSVG(t)}</div>`).join('')}
     ${open ? `<button class="guests" data-go="cats" aria-label="Choose who lives here">${ICO.cat}<b>${crowd.length} of ${FULL}</b></button>${crowd.length ? '' : '<p class="hush">Very quiet in here. Tap the cat button to invite somebody.</p>'}` : `<div class="door"><h2>${rm.name}</h2><p>${rm.text}</p><button class="big ${rm.cost > S.treats ? 'quiet' : ''}" id="dr">Open for ${treats(rm.cost)}</button></div>`}<div class="purse">${treats(S.treats)}</div></div>
     <div class="shop"><div class="rtabs" role="tablist">${ROOMS.map(m => `<button data-r="${m.id}" role="tab" aria-selected="${m.id === k}" class="${m.id === k ? 'on' : ''} ${isOpen(m.id) ? '' : 'shutr'}">${m.tab}</button>`).join('')}</div>
@@ -465,9 +472,9 @@ function roomView(k = inRoom, fresh) {
 }
 
 // ---------- playing ----------
-function enter(i) {
-  const ch = i / 10 | 0, k = 'a' + ch;
-  if (i % 10 === 0 && !S.seen[k]) return story(CH[ch].a, CH[ch].bg, doneCount() / 50, () => { S.seen[k] = 1; save(); enter(i); });
+function enter(i) { // i = the level's own number
+  const ch = POS[i] / STAGE | 0, k = 'a' + ch;
+  if (POS[i] % STAGE === 0 && !S.seen[k]) return story(CH[ch].a, CH[ch].bg, front() / ALL, () => { S.seen[k] = 1; save(); enter(i); });
   play('l' + i);
 }
 function puzzleFor(key) {
@@ -484,9 +491,9 @@ const list = (a, f) => a.map(f).join('').replace(/, ([^,]*)$/, ' and $1');
 
 function play(key, before) {
   stop(); over.innerHTML = ''; nav.hidden = true; screen = 'play';
-  const lv = key[0] === 'l' ? +key.slice(1) : -1, p = puzzleFor(key), n = p.n, N = n * n, g = Engine.geo(n), sol = new Set(p.sol.map((c, r) => r * n + c));
+  const lv = key[0] === 'l' ? +key.slice(1) : -1, nth = lv < 0 ? -1 : POS[lv], p = puzzleFor(key), n = p.n, N = n * n, g = Engine.geo(n), sol = new Set(p.sol.map((c, r) => r * n + c));
   const R = Engine.rng(N * 7 + p.sol.reduce((a, b) => a * 9 + b, 1)), pool = owned().filter(c => c.id !== 'luna').map(c => c.id).sort(() => R() - .5), who = r => pool[r % pool.length];
-  const ch = lv >= 0 ? lv / 10 | 0 : -1, bg = ch >= 0 ? CH[ch].bg : key[0] === 'd' ? '#6f3d58' : '#24625f', place = ch >= 0 ? CH[ch].key : key[0] === 'd' ? 'daily' : 'nap';
+  const ch = lv >= 0 ? nth / STAGE | 0 : -1, bg = ch >= 0 ? CH[ch].bg : key[0] === 'd' ? '#6f3d58' : '#24625f', place = ch >= 0 ? CH[ch].key : key[0] === 'd' ? 'daily' : 'nap';
   Sound.mood(ch >= 0 ? place : key[0] === 'd' ? 'bakery' : 'fort');
   const old = S.cur[key], cats = new Set(old ? old.cats : p.giv), marks = new Set(old ? old.marks : []);
   const began = old ? 0 : Date.now();
@@ -495,7 +502,7 @@ function play(key, before) {
   const foggy = c => p.fog.includes(c) && !cats.has(c) && !g.nb[c].some(d => cats.has(d));
   const blocked = c => p.hot.includes(c) || c in p.cr;
   const keep = () => { S.cur[key] = { cats: [...cats], marks: [...marks], hearts, asked }; for (const k in S.cur) if (k !== key && k[0] !== 'l') delete S.cur[k]; save(); };
-  const title = lv >= 0 ? `Level ${lv % 10 + 1}` : key[0] === 'd' ? 'Daily puzzle' : 'Nap Club';
+  const title = lv >= 0 ? `Level ${nth % STAGE + 1}` : key[0] === 'd' ? 'Daily puzzle' : 'Nap Club';
   const sub = key[0] === 'd' ? new Date(...key.slice(1).split('-').map((x, i) => +x - (i === 1))).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : lv >= 0 ? CH[ch].name : 'A surprise puzzle';
   app.innerHTML = `<section class="page play" style="${SCENES.css(place)}">${SCENES.art(place)}<div class="bar"><button class="ic" id="bk" aria-label="Back">${ICO.back}</button><h1>${title}<small>${sub}${n > 8 ? `<span id="ct"></span>` : ''}</small></h1><div class="hearts"></div><button class="ic" id="st" aria-label="Settings">${ICO.gear}</button></div>
     <div class="crew ${n > 8 ? 'many' : ''}">${[...Array(n)].map((_, r) => `<div data-r="${r}" style="${rug(r)}">${catSVG(who(r), { s: 1 })}</div>`).join('')}</div>
@@ -630,9 +637,12 @@ function play(key, before) {
     say(t); (w.why || (w.u ? unitCells(w.u) : [])).forEach(d => { cell[d].classList.add('bad'); later(() => cell[d].classList.remove('bad'), 2500); });
     if (hearts <= 0) { over_ = true; S.run = 0; delete S.cur[key]; save(); later(() => { Sound.meow(.6); modal(`<div class="face">${catSVG('dumpling', { sleep: true })}</div><h2>Nap break</h2><p>${t.replace('this row', 'one row').replace('this column', 'one column')}</p><p>That's three. Same puzzle, fresh start?</p><button class="big" data-a="r">Try again</button><button class="big quiet" data-a="q">Leave</button>`, { r: () => play(key), q: leave }); }, 1400); }
   }
+  // Where "Next level" goes: the one after, but somebody filling in gaps skips what they've already done. -1 = nothing left.
+  const ahead1 = () => { let m = nth + 1; if (firstWin) while (m < front() && S.stars[ORDER[m]]) m++; return m < ALL ? m : gapFrom(); };
+  let firstWin = false;
   const leave = () => go(lv >= 0 ? 'levels' : 'daily');
   function win() {
-    const wasPts = points(S), wasBoard = ranking(wasPts);
+    const wasPts = points(S), wasBoard = ranking(wasPts); firstWin = lv >= 0 && !S.stars[lv];
     over_ = true; delete S.cur[key];
     const st = 1 + (hearts === 3) + !asked; let earn = 2, bonus = '';
     if (lv >= 0) { const b = S.stars[lv] || 0; if (!b) earn = 5 + st * 5; else if (st > b) earn = (st - b) * 5; S.stars[lv] = Math.max(b, st); }
@@ -641,7 +651,7 @@ function play(key, before) {
     S.run = st === 3 ? S.run + 1 : 0; if (S.run >= 3) S.seen.fpepper = 1; if (n > 8 && began && Date.now() - began < 18e4) S.seen.fzippy = 1;
     S.treats += earn;
     const c = lv >= 0 && CATS.find(c => c.at === lv + 1 && !S.met.includes(c.id)) || waiting()[0]; if (c) admit(c);
-    const end = lv >= 0 && lv % 10 === 9 && !S.seen['b' + ch]; save();
+    const end = lv >= 0 && nth % STAGE === STAGE - 1 && !S.seen['b' + ch]; save();
     unlight();
     say('Everybody has a spot! Purrfect.');
     later(() => { Sound.win(); buzz([20, 60, 20, 60, 40]); [...cats].sort((a, b) => a - b).forEach((c, i) => later(() => $('.k', cell[c])?.classList.add('wave'), i * 90));
@@ -655,15 +665,15 @@ function play(key, before) {
         <div class="talk2"><b>${CAT[hero].name}</b>${talk}</div>
         <div class="tally"><span class="pts">${star(1)}<b id="cnt">${wasPts.toLocaleString()}</b> points</span><span class="treat">${fish}+${earn}</span></div>
         <p class="rank">${bonus || (beat ? `You passed ${esc(beat.name)}! You're number ${rankOf(pts)}.` : !got ? 'Beat your best stars to score more points.' : up ? `${(up.pts - pts).toLocaleString()} more to catch ${esc(up.name)}` : 'You\'re number 1!')}</p>
-        <button class="big" data-a="n">${c ? 'What\'s that noise?' : end ? 'What happens next?' : lv >= 0 && lv < 49 ? 'Next level' : key[0] === 'n' ? 'Another one' : 'Done'}</button><div class="two2"><button data-a="r" class="plain">Play again</button><button data-a="s" class="plain">See Top Cats</button></div></div>`;
+        <button class="big" data-a="n">${c ? 'What\'s that noise?' : end ? 'What happens next?' : lv >= 0 && ahead1() >= 0 ? 'Next level' : key[0] === 'n' ? 'Another one' : 'Done'}</button><div class="two2"><button data-a="r" class="plain">Play again</button><button data-a="s" class="plain">See Top Cats</button></div></div>`;
       const acts = { r: () => chain(() => play(key)), n: () => chain(next), s: () => chain(() => go('scores')) }; let gone = false;
       over.onclick = e => { const b = e.target.closest('[data-a]'); if (b && !gone) { gone = true; acts[b.dataset.a](); return; } const h = e.target.closest('.hero'); if (h) { Sound.meow(voice(hero)); burst(...mid(h), 'heart', 5); } };
       Sound.sweep(); Sound.meow(voice(hero), .5); $('[data-a=n]').focus({ preventScroll: true });
       if (got) later(() => { const t0 = performance.now(); let k = 0; const run = t => { const e = $('#cnt'); if (!e) return; const f = Math.min(1, Math.max(0, (t - t0) / 800)); e.textContent = Math.round(wasPts + got * f).toLocaleString(); if (f * 8 > k) Sound.coin(k++); if (f < 1) requestAnimationFrame(run); }; requestAnimationFrame(run); }, 1500);
       if (beat) later(() => { const e = $('.won .rank'); if (!e) return; e.classList.add('yes'); burst(...mid(e), 'star', 12); Sound.yay(5); }, 2400);
       [0, 1, 2].slice(0, st).forEach(i => later(() => { const e = $$('.won .stars svg')[i]; if (!e) return; Sound.stamp(i); buzz(25); burst(...mid(e), 'star', 6); }, 330 + i * 260)); }, 2700);
-    const next = () => { if (lv >= 49) return go('home'); if (lv >= 0) { const m = lv + 1, k = m / 10 | 0; return roll(m % 10 || S.seen['a' + k] ? `Level ${m % 10 + 1}` : CH[k].name, m % 10 || S.seen['a' + k] ? CH[k].name : 'A new place!', CH[k].bg, pick(pool), () => enter(m)); } if (key[0] === 'n') return play(`n${n}.${++S.nap}.${Math.random() * 1e9 | 0}`); go('daily'); };
-    const chain = then => { const b = () => end ? story(CH[ch].b, CH[ch].bg, (lv + 1) / 50, () => { S.seen['b' + ch] = 1; save(); then(); }) : then(); c ? gift(c, b) : b(); };
+    const next = () => { if (lv >= 0) { const m = ahead1(), k = m / STAGE | 0; if (m < 0) return go('home'); return roll(m % STAGE || S.seen['a' + k] ? `Level ${m % STAGE + 1}` : CH[k].name, m % STAGE || S.seen['a' + k] ? CH[k].name : 'A new place!', CH[k].bg, pick(pool), () => enter(ORDER[m])); } if (key[0] === 'n') return play(`n${n}.${++S.nap}.${Math.random() * 1e9 | 0}`); go('daily'); };
+    const chain = then => { const b = () => end ? story(CH[ch].b, CH[ch].bg, (nth + 1) / ALL, () => { S.seen['b' + ch] = 1; save(); then(); }) : then(); c ? gift(c, b) : b(); };
   }
 
   // ---- touch ----
@@ -715,7 +725,7 @@ function play(key, before) {
   const lesson = T.find(t => t.at === lv);
   if (before) { cell.forEach((e, c) => later(() => { e.classList.add('jig'); later(() => e.classList.remove('jig'), 520); }, (c % n + (c / n | 0)) * 28)); say('Fresh board, full hearts!', [['Put it back', () => { S.cur[key] = before; save(); Sound.sweep(); play(key); }]]); }
   else if (lv === 0) say('Drag your finger across tiles to X them all at once. Double-tap to seat a cat.');
-  else if (ch > 0 && lv % 10 === 0) say(CH[ch].twist);
+  else if (ch > 0 && nth % STAGE === 0) say(CH[ch].twist);
   else idleSay();
   if (lesson && !S.seen['T' + lv]) modal(`<h2>${lesson.name}</h2>${mini(lesson.m)}<p class="left">${lesson.text}</p><p class="sud">${lesson.sud}</p><button class="big" data-a="x">Let me try</button>`, { x: () => { S.seen['T' + lv] = 1; save(); shut(); } });
 }
