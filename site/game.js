@@ -6,7 +6,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // ---------- saved progress ----------
 const KEY = 'chonkdoku1', WHO = 'chonkdoku-players';
-const VERSION = '3.1'; // shown on the home screen
+const VERSION = '3.2'; // shown on the home screen
 const fresh = () => ({ stars: {}, treats: 0, items: [], seen: { pats: 1 }, daily: {}, room: ['biscuit', 'dumpling', 'mochi'], met: [], cur: {}, nap: 0, napw: 0, shown: 0, homes: {}, doors: [], spot: {}, run: 0, last: '', pet: null, closet: [], v: 2, set: { snd: true, mus: true, auto: false, pat: true, buzz: true } });
 const S = fresh();
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -159,7 +159,7 @@ function go(to, ...a) {
   stop(); stop = () => {}; Sound.purr(false); over.innerHTML = ''; if (to !== screen) $$('.shout').forEach(e => e.remove()); screen = to; if (to !== 'me') draft = null; $('.toast')?.remove(); Sound.mood(to === 'room' ? 'room' : 'home');
   nav.hidden = to === 'play';
   nav.innerHTML = TABS.map(([k, t, i]) => `<button data-go="${k}" class="${k === to || to === 'me' && k === 'cats' ? 'on' : ''}"${k === to ? ' aria-current="page"' : ''}>${i}${t}${k === 'cats' && waiting().length || k === 'levels' && !S.seen.more && gaps() ? '<i class="dot"></i>' : ''}</button>`).join('');
-  VIEW[to](...a); freshen();
+  VIEW[to](...a); freshen(); Online.nudge();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { Sound.tap(); go(b.dataset.go); } });
 document.addEventListener('pointerdown', () => Sound.wake(), true);
@@ -262,10 +262,10 @@ function players() {
 }
 function naming(i, first) {
   const old = P.list[i], isNew = !old || !old.name, cats = CATS.filter(c => !c.at).map(c => c.id); const cat = old ? old.cat : cats[P.list.length % cats.length];
-  modal(`<h2>${isNew ? 'What should we call you?' : 'Change your name'}</h2><div class="face" id="nf">${face(old ? petOf(i) : cat)}</div><input id="nm" maxlength="12" placeholder="Your nickname" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Your nickname" value="${esc(old ? old.name : '')}"><p id="ne" role="alert"></p><button class="big" data-a="ok">${isNew ? 'Let\'s play!' : 'Save'}</button>${first ? '' : '<button data-a="x" class="plain">Never mind</button>'}${!isNew && P.list.length > 1 ? '<button data-a="rm" class="plain" style="color:#a33">Remove this player</button>' : ''}${isNew ? '<button data-a="bk" class="plain">I have a backup code</button>' : ''}<p style="font-size:14px">Names stay on this device.</p>`, {
+  modal(`<h2>${isNew ? 'What should we call you?' : 'Change your name'}</h2><div class="face" id="nf">${face(old ? petOf(i) : cat)}</div><input id="nm" maxlength="12" placeholder="Your nickname" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Your nickname" value="${esc(old ? old.name : '')}"><p id="ne" role="alert"></p><button class="big" data-a="ok">${isNew ? 'Let\'s play!' : 'Save'}</button>${first ? '' : '<button data-a="x" class="plain">Never mind</button>'}${!isNew && P.list.length > 1 ? '<button data-a="rm" class="plain" style="color:#a33">Remove this player</button>' : ''}${isNew ? '<button data-a="bk" class="plain">I have a backup code</button>' : ''}<p style="font-size:14px">${old?.grp ? 'Your friends group sees this name.' : 'Names stay on this device, unless you join a friends group.'}</p>`, {
     bk: () => restore(() => naming(i, first)),
     x: () => shut(),
-    rm: () => modal(`<div class="face">${face(petOf(i))}</div><h2>Remove ${esc(old.name)}?</h2><p>All their stars and cats go too.</p><button class="big moon" data-a="n">Keep ${esc(old.name)}</button><button class="big quiet" data-a="y">Remove</button>`, { n: shut, y: () => { const k = slot(old); P.list.splice(i, 1); P.now = 0; saveWho(); load(read(slot(me()))); if (k !== KEY) write(k, null); else write(KEY, null); go('home'); players(); } }),
+    rm: () => modal(`<div class="face">${face(petOf(i))}</div><h2>Remove ${esc(old.name)}?</h2><p>All their stars and cats go too.</p><button class="big moon" data-a="n">Keep ${esc(old.name)}</button><button class="big quiet" data-a="y">Remove</button>`, { n: shut, y: () => { Online.leave(old); const k = slot(old); P.list.splice(i, 1); P.now = 0; saveWho(); load(read(slot(me()))); if (k !== KEY) write(k, null); else write(KEY, null); go('home'); players(); } }),
     ok: () => {
       const n = $('#nm').value.trim().replace(/\s+/g, ' ').slice(0, 12), bad = !n ? 'Type a nickname first.' : [...P.list.filter((_, j) => j !== i), ...RIVALS].some(x => x.name.toLowerCase() === n.toLowerCase()) ? 'Somebody already has that name.' : '';
       if (bad) { $('#ne').textContent = bad; $('#nm').focus(); return Sound.unpaw(); }
@@ -353,13 +353,14 @@ const VIEW = {
   },
   room(k) { roomView(k); },
   me(t) { myCatView(t); },
-  scores() {
+  scores(tab) {
+    if (tab === 'friends') return friendsView();
     const now = points(S), was = Math.min(S.shown || 0, now), order = m => ranking(m), key = x => x.cpu ? x.name : 'p' + x.name, A = order(was), B = order(now), next = ahead(now), rk = m => m.findIndex(x => x.me);
     const row = (x, i) => `<div class="rw ${x.me ? 'me' : ''}" role="button" aria-label="${esc(x.name)}'s card" data-k="${esc(key(x))}" style="--i:${i}"><b class="no">${i + 1}</b><span class="av">${face(x.cat, { s: 1 })}</span><span class="nm">${esc(x.name)}${x.cpu ? '<small>Computer</small>' : x.me ? '<small>You</small>' : '<small>Player</small>'}</span><b class="pt">${x.pts.toLocaleString()}</b></div>`;
     const below = B[rk(B) + 1], from = below ? below.pts : 0, pct = next ? Math.max(4, Math.min(100, (now - from) / (next.pts - from) * 100)) : 100;
-    app.innerHTML = `<section class="page scores"><div class="crown"><div class="big1 ${next ? '' : 'top1'}" id="mine">${face(myCat())}</div><div><h1>You're <span id="rk">#${rk(A) + 1}</span></h1><p>${next ? `${(next.pts - now).toLocaleString()} more points to catch ${esc(next.name)}` : 'Top cat in the whole town!'}</p><div class="bar2"><i style="width:${pct}%"></i></div></div></div>
+    app.innerHTML = `<section class="page scores">${scoreTabs('here')}<div class="crown"><div class="big1 ${next ? '' : 'top1'}" id="mine">${face(myCat())}</div><div><h1>You're <span id="rk">#${rk(A) + 1}</span></h1><p>${next ? `${(next.pts - now).toLocaleString()} more points to catch ${esc(next.name)}` : 'Top cat in the whole town!'}</p><div class="bar2"><i style="width:${pct}%"></i></div></div></div>
       <p class="how">${star(1)} Every star is 100 points. Nap Club puzzles are 50. Tap a cat to see its card.</p><div class="rows" style="height:${A.length * 66}px">${A.map(row).join('')}</div><button class="big moon" id="sw" style="margin-top:18px">Switch or add a player</button></section>`;
-    $('#sw').onclick = players; $('#mine').onpointerdown = () => { const e = $('#mine'); poke(e, myCat()); }; $$('.rw').forEach(e => e.onclick = () => showCard(B.find(x => key(x) === e.dataset.k), B.findIndex(x => key(x) === e.dataset.k) + 1));
+    scoreTap('here'); $('#sw').onclick = players; $('#mine').onpointerdown = () => { const e = $('#mine'); poke(e, myCat()); }; $$('.rw').forEach(e => e.onclick = () => showCard(B.find(x => key(x) === e.dataset.k), B.findIndex(x => key(x) === e.dataset.k) + 1));
     const mine = $('.rw.me'); mine.scrollIntoView({ block: 'center' }); S.shown = now; save();
     const t = later(() => { // glide up the board to the new place
       const up = rk(A) - rk(B);
@@ -680,7 +681,7 @@ function play(key, before) {
     const end = lv >= 0 && nth % STAGE === STAGE - 1 && !S.seen['b' + ch]; if (end) { earn += PAY.place; bonus = `${CH[ch].name} finished! ${PAY.place + (firstWin ? PAY.jar : 0)} extra treats.`; }
     S.treats += earn;
     const c = lv >= 0 && CATS.find(c => c.at === lv + 1 && !S.met.includes(c.id)) || waiting()[0]; if (c) admit(c);
-    save();
+    save(); Online.nudge();
     unlight();
     say('Everybody has a spot! Purrfect.');
     later(() => { Sound.win(); buzz([20, 60, 20, 60, 40]); [...cats].sort((a, b) => a - b).forEach((c, i) => later(() => $('.k', cell[c])?.classList.add('wave'), i * 90));

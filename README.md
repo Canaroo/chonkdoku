@@ -26,7 +26,15 @@ Rooms, furniture and prices are in `site/room.js` (drawings for the newer pieces
 - **Treats:** what everything pays is `PAY` in `site/game.js`. `node tools/economy-check.js` adds up all prices and payments; run it after changing any.
 - `node tools/mycat-check.js <folder>` makes, dresses and moves a cat, then checks every screen on four phone sizes for cut-off words and small or covered buttons.
 
-Players, their separate saves and the Top Cats scoreboard live only on the device. The other names on the board are made-up computer players and are labelled that way.
+## Friends groups (online)
+
+`site/online.js` shares a nickname, cat and scores with people who have the same join code. It uses a free Firebase project: Anonymous sign-in and a Realtime Database. Nothing is sent until a player makes or joins a group.
+
+- **Who may do what** is decided by `database.rules.json`. After changing it, paste it into Firebase console > Realtime Database > Rules > Publish. `node tools/rules-check.js <emulator.jar>` tries it on Google's emulator first.
+- `node tools/online-check.js <folder> [emulator.jar]` plays through groups on pretend phones without touching the real database.
+- **To remove an entry by hand,** open the group under `groups` in the Firebase console's Data tab and delete it.
+
+Players, their separate saves and the Top Cats scoreboard live only on the device, apart from what a friends group shares. The other names on the board are made-up computer players and are labelled that way.
 
 Settings > Back up my game makes a code (letters and digits only) that restores one player's game on any device. Codes are checked value by value when read, so a broken or hand-made one can't harm a save.
 
