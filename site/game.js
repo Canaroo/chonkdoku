@@ -6,7 +6,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // ---------- saved progress ----------
 const KEY = 'chonkdoku1', WHO = 'chonkdoku-players';
-const VERSION = '2.0'; // shown on the home screen
+const VERSION = '2.1'; // shown on the home screen
 const fresh = () => ({ stars: {}, treats: 0, items: [], seen: { pats: 1 }, daily: {}, room: ['biscuit', 'dumpling', 'mochi'], met: [], cur: {}, nap: 0, napw: 0, shown: 0, v: 2, set: { snd: true, mus: true, auto: false, pat: true, buzz: true } });
 const S = fresh();
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -437,41 +437,52 @@ function play(key, before) {
   const uname = u => u.k === 'reg' ? `the ${name(u.i)}` : u.k === 'crate' ? 'this crate' : u.k === 'row' ? 'this row' : 'this column';
   const cname = c => CAT[who(p.reg[c])].name;
   const unitCells = u => u.k === 'reg' ? [...Array(N).keys()].filter(c => !foggy(c) && p.reg[c] === u.i) : u.k === 'crate' ? [u.i, ...g.nb[u.i]] : u.k === 'row' ? g.rows[u.i] : g.cols[u.i];
-  // Hints: gold tiles are the clue, a red X or a see-through cat is the answer. One small idea per step.
-  function light({ lit = [], x = [], sit }) {
-    unlight(); cell.forEach((e, c) => { const t = x.includes(c); e.classList.toggle('lit', lit.includes(c) && !t); e.classList.toggle('gx', t); e.classList.toggle('dim', !lit.includes(c) && !t && c !== sit); });
+  // Hints: framed tiles are the clue, a red X or a see-through cat is the answer. The rug, row or column they belong to (show) stays bright, the rest fades. One small idea per step.
+  function light({ lit = [], x = [], now = x, show = [], sit }) {
+    unlight(); cell.forEach((e, c) => { const t = x.includes(c); e.classList.toggle('lit', lit.includes(c)); e.classList.toggle('gx', t); e.classList.toggle('dim', !lit.includes(c) && !show.includes(c) && !now.includes(c) && c !== sit); });
     if (sit != null) { cell[sit].classList.add('tgt'); cell[sit].insertAdjacentHTML('beforeend', `<div class="ghost">${catSVG(foggy(sit) ? pool[0] : who(p.reg[sit]), { s: 1 })}</div>`); }
   }
   const cap = t => t[0].toUpperCase() + t.slice(1);
   const TRICK = { squeeze: 'The Squeeze', shadow: 'The Big Bottom' }, trick = h => TRICK[h.t] || h.t === 'twins' && (h.k === 3 ? 'The Triple Snooze' : 'The Twin Nap');
-  const GOLD = '<b class="chip au">gold</b>';
+  const FRAMED = '<b class="chip fr">framed</b>';
+  // Why does this cat block these tiles? One rule at a time: rug, row, column, then touching.
+  function blocks(c, kill) {
+    const nm = cname(c), left = new Set(kill), out = [], rule = (yes, show, why) => { const got = [...left].filter(yes); if (!got.length) return; got.forEach(d => left.delete(d)); out.push({ got, show, t: `${why} ${out.length ? 'So X' : 'X'} ${got.length > 1 ? 'these' : 'this one'}${out.length ? ' too' : ''}!` }); };
+    rule(d => !foggy(d) && p.reg[d] === p.reg[c], unitCells({ k: 'reg', i: p.reg[c] }), `${nm} is on ${uname({ k: 'reg', i: p.reg[c] })}. Each rug gets only one cat.`);
+    rule(d => (d / n | 0) === (c / n | 0), g.rows[c / n | 0], `${nm} is in this row. Each row gets only one cat.`);
+    rule(d => d % n === c % n, g.cols[c % n], `${nm} is in this column. Each column gets only one cat.`);
+    rule(d => g.nb[c].includes(d), g.nb[c], `Cats never touch, not even at the corners. ${nm} is right next door.`);
+    const x = []; return out.map(o => { x.push(...o.got); return { t: o.t, lit: [c], x: [...x], now: o.got, show: o.show }; });
+  }
   function steps(h) {
-    const u = h.u, k = h.kill || [], it = k.length > 1 ? 'them' : 'it', fin = { lit: h.why, x: k, sit: h.place }, line = u && (u.k === 'row' ? 'row' : 'column');
-    if (h.t === 'clear') { const c = cname(h.cat); return [{ t: `Find ${c}, lit up in ${GOLD}. Which tiles does ${c} block?`, lit: [h.cat] }, { t: `No other cat can share ${c}'s row, column or rug, or touch ${c}. So X ${it}!`, ...fin }]; }
+    const u = h.u, k = h.kill || [], it = k.length > 1 ? 'them' : 'it', fin = { lit: h.why, x: k, sit: h.place }, line = u && (u.k === 'row' ? 'row' : 'column'), all = (k, is) => is.flatMap(i => unitCells({ k, i }));
+    if (h.to) fin.show = all(h.to.k, h.to.ls || [h.to.i]);
+    if (h.t === 'clear') { const c = cname(h.cat); return [{ t: `Find ${c}, on the ${FRAMED} tile. Which tiles does ${c} block?`, lit: [h.cat] }, ...blocks(h.cat, k)]; }
     if (h.crate != null) {
       const around = [h.crate, ...g.nb[h.crate]], num = p.cr[h.crate], has = g.nb[h.crate].filter(d => cats.has(d)).length, need = num - has;
-      return h.t === 'crate0' ? [{ t: `Look at the crate in the ${GOLD} tiles. It says ${num}. How many cats touch it now?`, lit: around }, { t: num ? `It wants ${num} and it has ${num}. It's full! No more cats can touch it. X ${it}!` : `It says 0, so no cat can ever touch it. X ${it}!`, lit: around, x: k }]
-        : [{ t: `Look at the crate in the ${GOLD} tiles. It says ${num}. How many more cats does it need?`, lit: around }, { t: need === 1 ? 'It needs 1 more cat, and only 1 free tile touches it. The cat goes here!' : `It needs ${need} more cats, and only ${need} free tiles touch it. So a cat goes here!`, lit: around, sit: h.place }];
+      return h.t === 'crate0' ? [{ t: `Look at the crate in the ${FRAMED} tiles. It says ${num}. How many cats touch it now?`, lit: around }, { t: num ? `It wants ${num} and it has ${num}. It's full! No more cats can touch it. X ${it}!` : `It says 0, so no cat can ever touch it. X ${it}!`, lit: around, x: k }]
+        : [{ t: `Look at the crate in the ${FRAMED} tiles. It says ${num}. How many more cats does it need?`, lit: around }, { t: need === 1 ? 'It needs 1 more cat, and only 1 free tile touches it. The cat goes here!' : `It needs ${need} more cats, and only ${need} free tiles touch it. So a cat goes here!`, lit: around, sit: h.place }];
     }
-    if (h.t === 'single') return [{ t: `Look at ${uname(u)}, lit up in ${GOLD}. How many tiles are still free?`, lit: unitCells(u) }, { t: `Just one! ${u.k === 'reg' ? 'Every rug' : `Every ${line}`} needs a cat, so the cat goes here.`, lit: unitCells(u), sit: h.place }];
+    if (h.t === 'single' && u.k === 'reg' && foggy(h.place)) { const lit = [...unitCells(u), ...p.fog.filter(foggy)]; return [{ t: `${cap(uname(u))} still needs a cat, and it can hide in the fog. Which ${FRAMED} tile is still free?`, lit }, { t: `Just one, and it's in the fog! So the cat goes here.`, lit, sit: h.place }]; }
+    if (h.t === 'single') return [{ t: `Look at the ${FRAMED} tiles. That's ${uname(u)}. How many tiles are still free?`, lit: unitCells(u) }, { t: `Just one! ${u.k === 'reg' ? 'Every rug' : `Every ${line}`} needs a cat, so the cat goes here.`, lit: unitCells(u), sit: h.place }];
     if (h.t === 'squeeze') return u.k === 'reg'
-      ? [{ t: `The ${GOLD} tiles are all the free spots on ${uname(u)}. What do you notice?`, lit: h.why }, { t: `They're all in one ${h.to.k === 'row' ? 'row' : 'column'}! One of them will get the ${chip(u.i)} cat.`, lit: h.why }, { t: `That cat uses up the whole ${h.to.k === 'row' ? 'row' : 'column'}. Nobody else fits, so X ${it}!`, ...fin }]
-      : [{ t: `The ${GOLD} tiles are all the free spots in this ${line}. What do you notice?`, lit: h.why }, { t: `They're all on ${uname(h.to)}! So its cat has to sit in this ${line}.`, lit: h.why }, { t: `That means the rest of ${uname(h.to)} stays empty. X ${it}!`, ...fin }];
+      ? [{ t: `The ${FRAMED} tiles are all the free spots on ${uname(u)}. What do you notice?`, lit: h.why }, { t: `They're all in one ${h.to.k === 'row' ? 'row' : 'column'}! One of them will get the ${chip(u.i)} cat.`, lit: h.why }, { t: `That cat uses up the whole ${h.to.k === 'row' ? 'row' : 'column'}. Nobody else fits, so X ${it}!`, ...fin }]
+      : [{ t: `The ${FRAMED} tiles are all the free spots in this ${line}. What do you notice?`, lit: h.why }, { t: `They're all on ${uname(h.to)}! So its cat has to sit in this ${line}.`, lit: h.why }, { t: `That means the rest of ${uname(h.to)} stays empty. X ${it}!`, ...fin }];
     if (h.t === 'shadow') {
       const lit = u.k === 'crate' ? [u.i, ...h.why] : h.why;
-      return [{ t: `The ${GOLD} tiles are the only free spots ${u.k === 'reg' ? 'on' : u.k === 'crate' ? 'touching' : 'in'} ${uname(u)}. One of them needs a cat.`, lit }, { t: `What if a cat sat here instead? It would block every ${GOLD} tile. Uh oh!`, lit: u.k === 'crate' ? [u.i] : [], x: h.why, sit: k[0] }, { t: k.length > 1 ? `Then ${uname(u)} gets no cat. It's the same for all ${k.length} of these tiles, so X them!` : `Then ${uname(u)} gets no cat. So nobody can sit there. X it!`, ...fin }];
+      return [{ t: `The ${FRAMED} tiles are the only free spots ${u.k === 'reg' ? 'on' : u.k === 'crate' ? 'touching' : 'in'} ${uname(u)}. One of them needs a cat.`, lit }, { t: `What if a cat sat here instead? It would block every ${FRAMED} tile. Uh oh!`, lit, x: h.why, sit: k[0] }, { t: k.length > 1 ? `Then ${uname(u)} gets no cat. It's the same for all ${k.length} of these tiles, so X them!` : `Then ${uname(u)} gets no cat. So nobody can sit there. X it!`, ...fin }];
     }
     const w = h.k === 3 ? 'three' : 'two', L = u => u === 'row' ? 'rows' : 'columns', rugs = a => list(a, (r, i) => (i ? ', ' : '') + chip(r));
     return h.to.k !== 'reg'
-      ? [{ t: `The ${GOLD} tiles are all the free spots for ${rugs(h.set.map(u => u.i))}. What do you notice?`, lit: h.why }, { t: `They only use ${w} ${L(h.to.k)}. ${cap(w)} rugs, ${w} ${L(h.to.k)}: one cat each!`, lit: h.why }, { t: `So those ${w} ${L(h.to.k)} are full. No other rug can use them. X ${it}!`, ...fin }]
-      : [{ t: `The ${GOLD} tiles are all the free spots in ${w} ${L(h.set[0].k)}. Which rugs are they on?`, lit: h.why }, { t: `Only ${rugs(h.to.ls)}. ${cap(w)} ${L(h.set[0].k)}, ${w} rugs: one cat each!`, lit: h.why }, { t: `So the cats for ${rugs(h.to.ls)} are on ${GOLD}. X the rest!`, ...fin }];
+      ? [{ t: `The ${FRAMED} tiles are all the free spots for ${rugs(h.set.map(u => u.i))}. What do you notice?`, lit: h.why }, { t: `They only use ${w} ${L(h.to.k)}. ${cap(w)} rugs, ${w} ${L(h.to.k)}: one cat each!`, lit: h.why }, { t: `So those ${w} ${L(h.to.k)} are full. No other rug can use them. X ${it}!`, ...fin }]
+      : [{ t: `The ${FRAMED} tiles are all the free spots in ${w} ${L(h.set[0].k)}. Which rugs are they on?`, lit: h.why }, { t: `Only ${rugs(h.to.ls)}. ${cap(w)} ${L(h.set[0].k)}, ${w} rugs: one cat each!`, lit: h.why }, { t: `So the cats for ${rugs(h.to.ls)} are on the ${FRAMED} tiles. X the rest!`, ...fin }];
   }
   function help() {
     if (over_) return;
     if (hint) return step(helpStage + 1);
     clearHint();
     const wrong = [...marks].filter(c => sol.has(c));
-    if (wrong.length) { const many = wrong.length > 1; light({ lit: wrong }); return say(many ? `Oops! These ${GOLD} tiles have X's, but cats need to sit there.` : `Oops! This ${GOLD} tile has an X, but a cat needs to sit there.`, [[many ? 'Wipe them' : 'Wipe it', () => { const rec = []; wrong.forEach(c => setMark(c, false, rec)); undo.push(rec); Sound.unpaw(); clearHint(); keep(); say('All better. Carry on!'); }]]); }
+    if (wrong.length) { const many = wrong.length > 1; light({ lit: wrong }); return say(many ? `Oops! These ${FRAMED} tiles have X's, but cats need to sit there.` : `Oops! This ${FRAMED} tile has an X, but a cat needs to sit there.`, [[many ? 'Wipe them' : 'Wipe it', () => { const rec = []; wrong.forEach(c => setMark(c, false, rec)); undo.push(rec); Sound.unpaw(); clearHint(); keep(); say('All better. Carry on!'); }]]); }
     hint = Engine.hint(p, [...cats], marks); if (!hint) return say('You\'ve got this one. Look for a rug with one free tile.');
     hint.steps = steps(hint); step(0);
   }
