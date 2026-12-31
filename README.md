@@ -1,0 +1,14 @@
+# Chonkdoku
+
+A fat-cat logic puzzle for phones. One cat per row, column and rug; no cats touching. Plain static files, no build step.
+
+- `site/` is the whole game: `engine.js` (rules, human-style solver, generator), `levels.js` (generated), `cats.js` (drawings), `room.js` (furniture), `sound.js`, `game.js` (screens and touch), `style.css`.
+- `node tools/build-levels.js` remakes the 50 levels and 364 dailies (about 10 minutes, on all cores).
+- `node tools/check.js` proves every puzzle has exactly one answer; `node tools/lesson-check.js` checks the lesson pictures.
+- `node tools/shots.js <folder> a` and `... b` play through the game at iPhone size (run both at once); `touch.js` tests real finger drags; `nap-check.js` the endless boards; `quick.js <folder>` lessons and hints at three sizes. All need Playwright.
+
+Progress is saved in the browser under `chonkdoku1`: keep that key and the level order, or old saves break.
+
+## Hosting
+
+Every push to `main` checks the puzzles and publishes `site/` to GitHub Pages (`.github/workflows/pages.yml`). Keep file paths relative, because the game lives in a sub-folder. Add any new file to the list in `site/sw.js` so it works offline.
