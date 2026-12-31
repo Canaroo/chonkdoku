@@ -49,7 +49,7 @@ const Sound = (() => {
   // ---------- music: slow, warm, and never quite the same twice ----------
   const G = [43, [55, 59, 62, 66]], Em = [40, [55, 59, 62, 64]], C = [48, [55, 59, 60, 64]], D = [38, [54, 57, 59, 62]], Am = [45, [55, 57, 60, 64]], Bm = [47, [54, 57, 59, 62]];
   // bpm, chords, how busy the tune is, drums, octave of the tune
-  const MOOD = { home: [70, [C, D, G, Em], .42, 1, 0], fort: [76, [G, Em, C, D], .45, 1, 0], bakery: [86, [G, C, Am, D], .52, 1, 0], market: [94, [C, G, Am, D], .55, 1, 1], roofs: [60, [Em, C, G, D], .3, 0, 1], tower: [66, [Em, Bm, C, D], .4, 1, 0], room: [64, [G, C, Em, C], .36, 0, 0] };
+  const MOOD = { home: [70, [C, D, G, Em], .42, 1, 0], fort: [76, [G, Em, C, D], .45, 1, 0], bakery: [86, [G, C, Am, D], .52, 1, 0], market: [94, [C, G, Am, D], .55, 1, 1], roofs: [60, [Em, C, G, D], .3, 0, 1], tower: [66, [Em, Bm, C, D], .4, 1, 0], room: [70, [G, C, Em, C], .36, 0, 0] };
   let mood = 'home', at = 0, bar = 0, tune = [];
   function motif(busy) { let i = 2 + Math.random() * 4 | 0; return [...Array(8)].map((_, k) => { if (Math.random() > (k % 2 ? busy * .7 : busy * 1.3)) return null; i = Math.max(0, Math.min(8, i + (Math.random() * 5 | 0) - 2)); return i; }); }
   function playBar(s) {
@@ -63,19 +63,20 @@ const Sound = (() => {
     if (line && !(bar % 8 === 7)) line.forEach((i, k) => { if (i != null && !(bar % 4 === 3 && k > 3)) pluck(note(i) + 12 * oct, sw(k) + rnd(0, .012), rnd(.1, .15), mus, 1.1); });
     bar++; return b * 4;
   }
-  // ---------- which recording each place plays: track, speed, brightness (Hz), loudness, shift from G into its key ----------
-  const TRACK = { home: ['title', 1, 6500, .62, 5], room: ['title', .944, 2600, .6, 4], fort: ['chill', 1, 9000, .8, -7], bakery: ['chill', .944, 4200, .85, -8], market: ['chill', 1.0595, 9000, .75, -6], roofs: ['caffe', .944, 2600, .85, 2], tower: ['caffe', 1, 8000, .8, 3] };
+  // ---------- which recording each place plays: track, brightness (Hz), loudness, shift from G into its key ----------
+  // Always at its own speed: places that share a track may sound brighter or softer, but never faster or slower.
+  const TRACK = { home: ['title', 6500, .62, 5], room: ['title', 4200, .6, 5], fort: ['chill', 9000, .8, -7], bakery: ['chill', 4200, .85, -7], market: ['chill', 9000, .75, -7], roofs: ['caffe', 2600, .85, 3], tower: ['caffe', 8000, .8, 3] };
   let idle = 0, busy = '';
   function drop() { if (!cur) return; const c = cur, s = T(); cur = null; c.g.gain.cancelScheduledValues(s); c.g.gain.setTargetAtTime(.0001, s, .35); c.b.stop(s + 2.2); }
   function recorded() {
-    const [n, rate, hz, v, k] = TRACK[mood];
+    const [n, hz, v, k] = TRACK[mood];
     if (dead[n]) { drop(); key = 0; return false; }
     if (!buf[n]) { drop(); if (busy !== n) { busy = n; get(n).then(() => { busy = ''; }); } return true; }
     if (!cur || cur.n !== n) {
-      drop(); const b = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), L = Math.min(LOOP[n], buf[n].duration - PAD); b.buffer = buf[n]; b.loop = true; b.loopStart = PAD; b.loopEnd = PAD + L; f.type = 'lowpass'; f.frequency.value = hz; b.playbackRate.value = rate; g.gain.value = .0001; g.gain.setTargetAtTime(v, T(.15), .7);
+      drop(); const b = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), L = Math.min(LOOP[n], buf[n].duration - PAD); b.buffer = buf[n]; b.loop = true; b.loopStart = PAD; b.loopEnd = PAD + L; f.type = 'lowpass'; f.frequency.value = hz; g.gain.value = .0001; g.gain.setTargetAtTime(v, T(.15), .7);
       b.connect(f); f.connect(g); g.connect(mus); b.start(T(.05), PAD); cur = { n, b, f, g, mood };
       for (const m in LOOP) if (m !== n) delete buf[m]; // only one decoded track in memory at a time
-    } else if (cur.mood !== mood) { cur.mood = mood; const s = T(); cur.b.playbackRate.setTargetAtTime(rate, s, .4); cur.f.frequency.setTargetAtTime(hz, s, .5); cur.g.gain.setTargetAtTime(v, s, .5); }
+    } else if (cur.mood !== mood) { cur.mood = mood; const s = T(); cur.f.frequency.setTargetAtTime(hz, s, .5); cur.g.gain.setTargetAtTime(v, s, .5); }
     key = k;
     if (++idle === 40 && !navigator.connection?.saveData) Object.keys(LOOP).reduce((p, m) => p.then(() => fetchRaw(m)).catch(() => {}), Promise.resolve()); // fetch the rest quietly, for offline play
     return true;
@@ -137,7 +138,7 @@ oops() { // a gentle "uh-oh": two soft notes stepping down, on a cushion
       if (go && on() && !purrNode) { const p = play('purr', { v: .55, loop: true }); if (p) { purrNode = [p]; return; } const o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = 52; l.frequency.value = 23; lg.gain.value = .12; g.gain.value = .14; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 320; l.connect(lg); lg.connect(g.gain); o.connect(f); f.connect(g); g.connect(sfx); o.start(); l.start(); purrNode = [o, l]; }
       if (!go && purrNode) { purrNode.forEach(n => n.stop()); purrNode = null; }
     },
-    get _state() { return { mood, key, playing: cur?.n || null, made: at > 0, ready: Object.keys(buf), dead: Object.keys(dead), ctx: ac?.state }; },
+    get _state() { return { mood, key, playing: cur?.n || null, speed: cur?.b.playbackRate.value, node: cur?.b, made: at > 0, ready: Object.keys(buf), dead: Object.keys(dead), ctx: ac?.state }; },
     _bars(n) { mus.gain.value = .42; let s = .05; while (n--) s += playBar(s); return s; }, // for the sound check
   };
 })();
