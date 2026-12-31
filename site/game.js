@@ -6,7 +6,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // ---------- saved progress ----------
 const KEY = 'chonkdoku1', WHO = 'chonkdoku-players';
-const VERSION = '2.5'; // shown on the home screen
+const VERSION = '2.6'; // shown on the home screen
 const fresh = () => ({ stars: {}, treats: 0, items: [], seen: { pats: 1 }, daily: {}, room: ['biscuit', 'dumpling', 'mochi'], met: [], cur: {}, nap: 0, napw: 0, shown: 0, homes: {}, doors: [], spot: {}, run: 0, last: '', v: 2, set: { snd: true, mus: true, auto: false, pat: true, buzz: true } });
 const S = fresh();
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -797,11 +797,13 @@ function welcomeBack() {
 }
 // ---------- updates ----------
 // Look for a new version on every load, and again when the app comes back to the front. The new one downloads beside
-// the old one, then the page reloads by itself, but only from the home screen: never in the middle of a puzzle or a name.
+// the old one, then the page reloads by itself, but only from a quiet page (and back to the
+// same spot on it): never in the middle of a puzzle, a room, a pop-up, a name or a scroll.
 if ('serviceWorker' in navigator && (location.hostname.endsWith('.github.io') || location.search === '?sw')) (async () => {
   const sw = navigator.serviceWorker, had = !!sw.controller; let ready = false, last = 0, reg;
-  const calm = () => screen === 'home' && saveOk && (!over.innerHTML || !!$('.who2,.wb', over));
-  freshen = () => { if (!ready || !calm()) return; ready = false; save(); try { sessionStorage.setItem('chonkdoku-new', '1'); } catch {} location.reload(); };
+  let touched = 0; for (const e of ['pointerdown', 'pointermove', 'scroll', 'wheel', 'keydown']) addEventListener(e, () => { touched = Date.now(); }, { capture: true, passive: true });
+  const calm = () => (screen === 'home' || ['levels', 'cats', 'tricks'].includes(screen) && Date.now() - touched > 1500) && saveOk && (!over.innerHTML || !!$('.who2,.wb', over));
+  freshen = () => { if (!ready || !calm()) return; ready = false; save(); try { sessionStorage.setItem('chonkdoku-new', screen + ' ' + ($('.page')?.scrollTop | 0)); } catch {} location.reload(); };
   sw.addEventListener('controllerchange', () => { if (had) { ready = true; freshen(); } });
   setInterval(() => freshen(), 1000); // a closed pop-up is a good moment too
   const look = () => { if (!reg || Date.now() - last < 2e4) return; last = Date.now(); reg.update().catch(() => {}); };
@@ -816,9 +818,11 @@ if ('serviceWorker' in navigator && (location.hostname.endsWith('.github.io') ||
 const hot = window.claude && window.claude.hot;
 function boot(d) {
   if (d && d.S && !read(slot(me()))) { load(d.S); if (d.P) P = d.P; }
-  go('home');
-  if (!me().name) naming(P.now, true); else if (P.list.length > 1 && !(d && d.S)) players(); else welcomeBack();
-  try { if (sessionStorage.getItem('chonkdoku-new')) { sessionStorage.removeItem('chonkdoku-new'); later(() => shout('All new!', innerWidth / 2, innerHeight * .4, 36), 500); } } catch {}
+  let back = ''; try { back = sessionStorage.getItem('chonkdoku-new') || ''; } catch {}
+  const [at, y] = back.split(' '), same = me().name && ['levels', 'cats', 'tricks'].includes(at); // a new version arrived while they were on this page
+  go(same ? at : 'home'); if (same) $('.page').scrollTop = +y;
+  if (!me().name) naming(P.now, true); else if (!same) { if (P.list.length > 1 && !(d && d.S)) players(); else welcomeBack(); }
+  try { if (back) { sessionStorage.removeItem('chonkdoku-new'); later(() => shout('All new!', innerWidth / 2, innerHeight * .4, 36), 500); } } catch {}
 }
 if (hot && hot.snapshot) hot.snapshot(() => ({ S, P }));
 hot && hot.ready ? hot.ready(boot) : boot(hot && hot.data);
