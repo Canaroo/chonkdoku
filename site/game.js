@@ -6,7 +6,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // ---------- saved progress ----------
 const KEY = 'chonkdoku1', WHO = 'chonkdoku-players';
-const VERSION = '2.2'; // shown on the home screen
+const VERSION = '2.3'; // shown on the home screen
 const fresh = () => ({ stars: {}, treats: 0, items: [], seen: { pats: 1 }, daily: {}, room: ['biscuit', 'dumpling', 'mochi'], met: [], cur: {}, nap: 0, napw: 0, shown: 0, homes: {}, doors: [], spot: {}, run: 0, v: 2, set: { snd: true, mus: true, auto: false, pat: true, buzz: true } });
 const S = fresh();
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -137,14 +137,14 @@ function rain(n = 70) { for (let i = 0; i < n; i++) { const e = document.createE
 const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
 // ---------- screens ----------
-let screen = 'home', stop = () => {};
+let screen = 'home', stop = () => {}, freshen = () => {};
 const TABS = [['home', 'Home', ICO.home], ['levels', 'Levels', ICO.map], ['cats', 'Cats', ICO.cat], ['room', 'Room', ICO.room], ['tricks', 'Tricks', ICO.book]];
 function go(to, ...a) {
   document.body.classList.toggle('pats', S.set.pat);
   stop(); stop = () => {}; Sound.purr(false); over.innerHTML = ''; screen = to; Sound.mood(to === 'room' ? 'room' : 'home');
   nav.hidden = to === 'play';
   nav.innerHTML = TABS.map(([k, t, i]) => `<button data-go="${k}" class="${k === to ? 'on' : ''}"${k === to ? ' aria-current="page"' : ''}>${i}${t}${k === 'cats' && waiting().length ? '<i class="dot"></i>' : ''}</button>`).join('');
-  VIEW[to](...a);
+  VIEW[to](...a); freshen();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { Sound.tap(); go(b.dataset.go); } });
 document.addEventListener('pointerdown', () => Sound.wake(), true);
@@ -272,7 +272,7 @@ const VIEW = {
       <div class="top"><button class="chipme" id="me" aria-label="Change player"><span>${face(me().cat, { s: 1 })}</span>${esc(me().name || 'You')}</button><button class="gear" aria-label="Settings">${ICO.gear}</button><div class="orb"><div class="halo"></div>${moon(d / 50)}</div></div>
       <div class="roof"><div class="city" aria-hidden="true"></div>${pals.map((id, i) => `<div class="r" data-p="${id}" style="left:${[8, 38, 68][i]}%">${catSVG(id)}</div>`).join('')}</div>
       <div class="act"><button class="big sheen" id="play"><i class="bt"></i><i class="bt"></i>${all ? 'Nap Club' : d ? 'Keep going' : 'Play'}<small>${all ? 'Endless new puzzles' : `${CH[L / 10 | 0].name}, level ${L % 10 + 1}`}</small></button>
-      <div class="two"><button class="big moon" id="day">Daily${S.daily[td] ? ' done' : ''}</button><button class="big quiet" data-go="scores">Top Cats <span class="rk">#${rankOf()}</span></button></div><p class="ver">Version ${VERSION}</p></div></section>`;
+      <div class="two"><button class="big moon" id="day">Daily${S.daily[td] ? ' done' : ''}</button><button class="big quiet" data-go="scores">Top Cats <span class="rk">#${rankOf()}</span></button></div><p class="ver">Version ${VERSION}<span class="get"> · getting the new one...</span></p></div></section>`;
     $('.gear').onclick = settings; $('#me').onclick = players; $('#play').onclick = () => all ? go('daily') : enter(L); $('#day').onclick = () => go('daily');
     $$('.r').forEach(e => e.onpointerdown = () => poke(e, e.dataset.p));
     const t = setInterval(() => { const e = pick($$('.r')); if (e) { e.classList.remove('k', 'idle'); void e.offsetWidth; e.classList.add('k', 'idle'); e.style.inset = ''; } }, 2600); stop = () => clearInterval(t);
@@ -737,12 +737,30 @@ function gift(c, then) {
 }
 
 window.addEventListener('pagehide', save);
+// ---------- updates ----------
+// Look for a new version on every load, and again when the app comes back to the front. The new one downloads beside
+// the old one, then the page reloads by itself, but only from the home screen: never in the middle of a puzzle or a name.
+if ('serviceWorker' in navigator && (location.hostname.endsWith('.github.io') || location.search === '?sw')) (async () => {
+  const sw = navigator.serviceWorker, had = !!sw.controller; let ready = false, last = 0, reg;
+  const calm = () => screen === 'home' && (!over.innerHTML || !!$('.who2', over));
+  freshen = () => { if (!ready || !calm()) return; ready = false; save(); try { sessionStorage.setItem('chonkdoku-new', '1'); } catch {} location.reload(); };
+  sw.addEventListener('controllerchange', () => { if (had) { ready = true; freshen(); } });
+  setInterval(() => freshen(), 1000); // a closed pop-up is a good moment too
+  const look = () => { if (!reg || Date.now() - last < 2e4) return; last = Date.now(); reg.update().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); }); addEventListener('online', look);
+  try {
+    reg = await sw.register('sw.js', { updateViaCache: 'none' });
+    const busy = () => { const w = reg.installing; if (!w || !had) return; document.body.classList.add('newer'); w.addEventListener('statechange', () => { if (w.state === 'activated' || w.state === 'redundant') document.body.classList.remove('newer'); }); };
+    reg.addEventListener('updatefound', busy); busy(); look();
+  } catch {}
+})();
 // a republished page reloads: carry progress over even if the browser kept none
 const hot = window.claude && window.claude.hot;
 function boot(d) {
   if (d && d.S && !read(slot(me()))) { load(d.S); if (d.P) P = d.P; }
   go('home');
   if (!me().name) naming(P.now, true); else if (P.list.length > 1 && !(d && d.S)) players();
+  try { if (sessionStorage.getItem('chonkdoku-new')) { sessionStorage.removeItem('chonkdoku-new'); later(() => shout('All new!', innerWidth / 2, innerHeight * .4, 36), 500); } } catch {}
 }
 if (hot && hot.snapshot) hot.snapshot(() => ({ S, P }));
 hot && hot.ready ? hot.ready(boot) : boot(hot && hot.data);

@@ -30,4 +30,5 @@ Everything you see is drawn by code as yarn, felt and buttons, so no outside art
 ## Hosting
 
 Every push to `main` checks the puzzles and publishes `site/` to GitHub Pages (`.github/workflows/pages.yml`). Keep file paths relative, because the game lives in a sub-folder. Add any new file to the list in `site/sw.js` so it works offline.
+- Every load looks for a new version (end of `site/game.js`). It downloads beside the old one and switches over on the home screen, never during a puzzle. `node tools/update-check.js` tries it.
 - The version on the home screen is `VERSION` at the top of `site/game.js`; change it there for a new release.

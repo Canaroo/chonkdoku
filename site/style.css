@@ -257,3 +257,4 @@ svg{display:block}.cat{width:100%;height:100%;overflow:visible}
 @media(max-height:640px){.home header{padding-top:calc(12px + var(--t))}.home header p{font-size:14px;margin-top:2px;padding:6px 16px 7px}.home .city{height:92px}.home .orb{height:min(100% + 26px,250px);margin-top:-8px}.home .roof .r{bottom:26%;height:84%}}
 @media(max-width:350px){.home .two .big{font-size:13px}.home .rk{margin-left:0;padding:1px 5px}.bar{gap:3px}.hearts{gap:2px}.hearts svg{width:22px;height:22px}.bar h1 small{font-size:13px}.tools>button:before{inset:-2px}.coach{height:136px}.coach .say{height:128px;font-size:14px}.tools{gap:6px}.tools>button,.sw button{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+.ver .get{display:none}.newer .ver .get{display:inline}
