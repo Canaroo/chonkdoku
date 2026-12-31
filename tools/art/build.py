@@ -13,11 +13,16 @@ def save(im,name,q=82): im.save(OUTD+name+'.webp',quality=q,method=6,alpha_quali
 
 # ---------- cats: a body in two sizes, and the eyes on their own so they can blink ----------
 def eyes(C,c,ox,oy,mode):
-    P=lambda d,w,col,sh=.3:[rope(C,p,w,col,sh) for p in poly(d,ox,oy)]; dark=c['id'] in('bean','wobbles') ; ink='#fff0c4' if dark else INK; e=mode or c['eye']
+    P=lambda d,w,col,sh=.3:[rope(C,p,w,col,sh) for p in poly(d,ox,oy)]; dark=c['id'] in('bean','wobbles','maestro','peek') ; ink='#fff0c4' if dark else INK; e=mode or c['eye']
     for x,d in((37,1),(63,-1)):
         E=lambda r,col,hl=1,dx=0,dy=0: bead(C,ox+x+dx,oy+40+dy,r,col,hl)
         if e=='closed' or e=='wink' and x==63: P(f'M{x-6} 39.500Q{x} 45.500 {x+6} 39.500' if e=='closed' else f'M{x-6} 41.500Q{x} 35 {x+6} 41.500',2.9,ink)
         elif e=='sleepy': P(f'M{x-6.5} 41Q{x} 34.500 {x+6.5} 41',2.8,INK); P(f'M{x-3.5} 43.500Q{x} 46 {x+3.5} 43.500',1.6,INK)
+        elif e=='happy': P(f'M{x-6.5} 42Q{x} 33 {x+6.5} 42',2.9,INK)
+        elif e=='square': piece(C,F(C,rr(ox+x-6,oy+34,12,12,2)),'#24323c','felt',R=2,drop=.3,sh=.25,fuzz=.2); piece(C,F(C,rr(ox+x-3.6,oy+36,4,4,.6)),'#ffffff','felt',R=1,drop=0,sh=.1,fuzz=0)
+        elif e=='shades':
+            if x==37: rope(C,pt([[ox+24,oy+36],[ox+76,oy+36]]),2.6,'#2b2a3c')
+            piece(C,F(C,poly(f'M{x-11} 35H{x+11}V40Q{x+9} 49 {x} 49T{x-11} 40Z',ox,oy)),'#2b2a3c','felt',R=3,drop=.6,sh=.35,fuzz=.2); rope(C,pt([[ox+x-6,oy+39],[ox+x-3,oy+43]]),1.7,'#a9c4ee',.2)
         elif e=='grump': E(5.6,'#ffe39a',0,0,1); E(3.3,'#241722',1,0,1.4); P(f'M{x-d*7} 32.500L{x+d*7} 37',3.4,'#4a2a22')
         elif e=='blue': E(6.6,'#3f8fd0',0); E(4,'#241722')
         elif e=='star': E(6.8,'#241722',0); piece(C,F(C,poly(STAR,ox+x-5.4,oy+34.3,.34)),'#ffe27a','felt',R=1.5,drop=.3,sh=.2,fuzz=.2)
@@ -47,17 +52,18 @@ def body(C,c,ox,oy,st):
     if p=='fluff': R('M26 56C32 63 38 57 41 63C46 68 54 68 59 63C62 57 68 63 74 56',3.2,dk)
     for a in(33,67): piece(C,E(a,95,10,5.6),paw,'crochet',R=5,st=st*.8,sh=.45,drop=1.2,fuzz=.8)
     for a in(25.5,74.5): piece(C,E(a,49,5,3.4),'#ff9aa8','felt',R=1.6,sh=.18,drop=.4,fuzz=.5)
-    if c['id'] in('truffle','bean','meatball') : mi='#fff1dc'
+    if c['id'] in('truffle','bean','meatball','peek') : mi='#fff1dc'
     else: mi=INK
     piece(C,P('M46.500 45.500Q50 44 53.500 45.500Q53 49 50 50.500Q47 49 46.500 45.500Z'),'#e8697c','felt',R=1.8,sh=.3,drop=.5,fuzz=.3)
     if c['id']=='meatball': R('M44 55Q50 50.500 56 55',1.9,mi)
+    elif c['id']=='baron': pass
     else: R('M50 50.500V52.500Q46.500 57 42.500 53',1.7,mi); R('M50 52.500Q53.500 57 57.500 53',1.7,mi)
 def acc(C,c,ox,oy,st):
     a=c.get('acc')
     if a=='glasses':
         for x in(37,63): rope(C,ell(ox+x,oy+40,9.2,9.2),2.2,'#2e5a7e')
         [rope(C,q,2.2,'#2e5a7e') for q in poly('M46 38.500Q50 36 54 38.500',ox,oy)]
-    elif a: yarnify(C,V['acc'][a],ox,oy,1,st=st*.72,kinds={'beanie':('rib',),'scarf':('rib','rib'),'chef':('felt',),'captain':('felt','felt'),'crown':('knit',),'bandana':('felt',)}.get(a,('knit','felt')))
+    elif a: yarnify(C,V['acc'][a],ox,oy,1,st=st*.72,kinds={'beanie':('rib',),'scarf':('rib','rib'),'chef':('felt',),'captain':('felt','felt'),'crown':('knit',),'bandana':('felt',),'beret':('felt',),'nightcap':('rib',),'tophat':('felt','felt'),'bowl':('garter',),'petals':('felt',),'party':('knit',)}.get(a,('knit','felt')))
 def cat(c,big):
     k,st=(3.6,5.2) if big else (2,6.4)
     save(sprite(118,110,k,lambda C:(body(C,c,6,8,st),acc(C,c,6,8,st))),f"cat-{c['id']}{'' if big else '-s'}",78 if big else 82)
@@ -137,7 +143,7 @@ def ball(C): # app icon and loading picture: a ball of yarn is a cat waiting to 
 ITEMK=dict(rug=('garter','felt','garter'),box=('purl','purl'),plant=('knit','rib'),cushion=('crochet',),lamp=('crochet',),shelf=('purl','felt','knit','rib','felt','knit','garter'),art=('rib','felt','crochet'),tree=('purl','moss','moss'),bag=('crochet',),music=('knit',),tank=('felt','moss'),fort=('basket','felt'),scope=('knit','rib'))
 def item(t):
     _,_,w,h=map(float,t['vb'].split()); k=min(4,max(2.2,t['w']/100*390*2.4/w)); st=w*.036+1.2 if w<200 else 7; parts=[('',('swim','tw') if t['id'] in('tank','music') else ())]
-    save(sprite(w+16,h+16,k,lambda C:yarnify(C,t['art'],8,8,1,st=st,kinds=ITEMK.get(t['id'],('crochet',)),skip=parts[0][1])),'item-'+t['id'])
+    save(sprite(w+16,h+16,k,lambda C:yarnify(C,t['art'],8,8,1,st=st,kinds=ITEMK.get(t['id'],('crochet','knit','felt','purl','rib')),skip=parts[0][1])),'item-'+t['id'])
     if t['id'] in('tank','music'):
         cl='swim' if t['id']=='tank' else 'tw'; i=t['art'].index(f'<g class="{cl}"'); j=t['art'].index('</g>',i)+4
         save(sprite(w+16,h+16,k,lambda C:yarnify(C,t['art'][i:j].replace(f'class="{cl}"',''),8,8,1,st=st*.8,kinds=('crochet','felt'))),f"item-{t['id']}-2")
@@ -219,6 +225,39 @@ def s_nap(C):
     wrap(lambda d:[piece(C,F(C,rr(x-62+d,772,124,110,34)),c,kd,R=24,st=7,drop=5) for x,c,kd in((70,'#5fae9a','moss'),(200,'#4a8fae','garter'),(330,'#c99a56','basket'))])
 def bg(name,h=844):
     a=scene(h,2,globals()['s_'+name]); Image.fromarray((a*255).astype('u1')).save(OUTD+'bg-'+name+'.webp',quality=62,method=6)
+def s_garden(C):
+    curtain(C,'#2f5fae','#7d8fd6',4)
+    wrap(lambda d:[hang(C,x+d,-9,y+4) or piece(C,grow(F(C,poly(STAR,x-16*k+d,y,k)),.8),c,'felt',R=4,drop=3,sh=.4) for x,y,k,c in((28,150,.7,'#ffd84f'),(96,96,.55,'#fff1c4'),(330,120,.75,'#ffd84f'),(372,190,.5,'#fff1c4'))])
+    wrap(lambda d:[house(C,x+d,y,w,220,c,q,win=((.3,.12),(.7,.12))) for x,y,w,c,q in((-6,262,92,'#5f6fae','#3f4a86'),(118,280,84,'#7a66a6','#54447e'),(214,256,88,'#4f7fb0','#355a88'),(312,284,70,'#8a6a9c','#5f4576'))])
+    def fence(d):
+        for i in range(10): piece(C,F(C,poly('M0 60V10L11 0L22 10V60Z',i*39+8+d,318)),'#f1dfc0','felt',R=4,drop=2,sh=.4)
+    piece(C,F(C,rr(-60,336,W+120,9,3)),'#d9c19a','felt',R=3,drop=2); wrap(fence)
+    wrap(lambda d:[piece(C,F(C,ell(x+d,376,38,22)),c,'moss',R=12,st=6,drop=3) for x,c in((20,'#4f9a55'),(90,'#62ae5e'),(165,'#4f9a55'),(235,'#62ae5e'),(300,'#4f9a55'),(362,'#62ae5e'))])
+def s_kitchen(C):
+    curtain(C,'#f2b45c','#e08f4e',5)
+    for y in range(3):
+        for x in range(-2,15): piece(C,F(C,rr(x*30+(15 if y%2 else 0)+1.5,293+y*30,27,27,5)),['#fff3dc','#bfe3dc'][(x*7+y*3)%2],'felt',R=3,drop=1.4,sh=.35,fuzz=.4)
+    def sh(d):
+        piece(C,F(C,rr(8+d,226,176,9,3)),'#8a5230','purl',R=3,st=4,drop=3); piece(C,F(C,rr(222+d,196,150,9,3)),'#8a5230','purl',R=3,st=4,drop=3)
+        for x,c,h in((22,'#e5566a',34),(56,'#6cc2ee',28),(88,'#ffd84f',38)): piece(C,F(C,rr(x+d,226-h,27,h,7)),c,'knit',R=6,st=4.6,drop=2); piece(C,F(C,rr(x+2+d,220-h,23,8,3)),'#fff3dc','garter',R=3,st=3.4,drop=1.4)
+        loaf(C,122+d,202); loaf(C,232+d,172); loaf(C,296+d,172)
+    wrap(sh)
+def s_beach(C):
+    curtain(C,'#4fb6e6','#c6ecf6',6); piece(C,F(C,ell(W/2-105,150,36,36)),'#ffd84c','crochet',R=20,st=5.6,org=((W/2-105+40)*Y.K,150*Y.K),drop=3,round_=40)
+    wrap(lambda d:[cloud(C,x+d,y,k) for x,y,k in((190,120,.8),(300,176,.95),(6,214,.7))])
+    ground(C,276,0,'#3f9fd0','garter','#d6f4ff',5,3,8)
+    def boat(d): rope(C,pt([[262+d,300],[262+d,240]]),3,'#8a5230'); piece(C,F(C,pt([[266+d,242],[266+d,288],[298+d,288]])),'#fff3dc','knit',R=4,st=4,drop=2); piece(C,F(C,pt([[258+d,250],[258+d,288],[236+d,288]])),'#ff8fa6','knit',R=4,st=4,drop=2); piece(C,F(C,poly('M0 0H76L64 20H12Z',224,294) if not d else poly('M0 0H76L64 20H12Z',224+d,294)),'#e8795c','purl',R=5,st=4.6,drop=2)
+    wrap(boat); ground(C,312,0,'#2f86c0','garter','#d6f4ff',5,3,8); ground(C,350,0,'#58c0dc','garter','#ffffff',5,3,8)
+def s_moon(C):
+    curtain(C,'#1d2358','#4b3f8e',3)
+    wrap(lambda d:[piece(C,grow(F(C,poly(STAR,x-16*k+d,y,k)),.6),c,'felt',R=3,drop=2,sh=.35) for x,y,k,c in((30,110,.5,'#ffd84f'),(84,190,.36,'#fff1c4'),(150,130,.42,'#fff1c4'),(236,214,.4,'#ffd84f'),(352,226,.5,'#ffd84f'),(196,262,.34,'#fff1c4'),(18,252,.36,'#fff1c4'))])
+    piece(C,F(C,ell(292,160,42,42)),'#4fa3e0','crochet',R=24,st=5.6,org=((292+40)*Y.K,160*Y.K),drop=4,round_=46)
+    m=F(C,ell(292,160,42,42))
+    for a,b,r1,r2 in((276,146,17,12),(308,172,15,11),(300,132,9,5)): piece(C,np.minimum(m,F(C,ell(a,b,r1,r2,20))),'#7cc765','crochet',R=4,st=4.4,drop=.8,sh=.25)
+    ground(C,308,0,'#6a70a6','crochet','#cfd4f2',14,2,8); ground(C,350,0,'#858cc0','crochet','#e6e9fb',8,3,8)
+    wrap(lambda d:[piece(C,F(C,ell(x+d,y,a,b)),'#6a70a6','felt',R=3,drop=.4,sh=.3) for x,y,a,b in((60,368,16,5),(180,374,20,5),(310,370,15,5))])
+def roomwall(n):
+    a=scene(380,2,globals()['s_'+n]); Image.fromarray((a*255).astype('u1')).save(OUTD+'room-'+n+'.webp',quality=66,method=6)
 def s_home(C): curtain(C,'#1b66d6','#3c9cf0')
 def city():
     def draw(C):
@@ -274,6 +313,7 @@ for c in V['cats']:
 for i in range(10): T[f'tile-{i}']=lambda i=i:tile(i,0); T[f'tile-{i}s']=lambda i=i:tile(i,1)
 for t in V['items']: T['item-'+t['id']]=lambda t=t:item(t)
 for n in('fort','bakery','market','roofs','tower','daily','nap','home'): T['bg-'+n]=lambda n=n:bg(n)
+for n in('garden','kitchen','beach','moon'): T['room-'+n]=lambda n=n:roomwall(n)
 def run(n):
     try: T[n](); return n,None
     except Exception as e: import traceback; return n,traceback.format_exc()

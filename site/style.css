@@ -225,6 +225,23 @@ svg{display:block}.cat{width:100%;height:100%;overflow:visible}
 .shop .ls{display:flex;gap:10px;overflow-x:auto;padding:0 16px;scrollbar-width:none}
 .shop .ls button{flex:none;width:104px;background:var(--felt) 0 0/96px,var(--sea);border-radius:18px;padding:9px 6px;display:grid;justify-items:center;gap:4px;font-size:14px;line-height:1.15;align-content:space-between;min-height:122px}
 .shop .ls .pic{height:46px;width:76px}.shop .ls .pic svg{width:100%;height:100%}.shop .ls .poor{opacity:.6}
+/* more rooms */
+.room{isolation:isolate}.room .wall{position:absolute;inset:0 0 40%;background:50% 100%/auto max(100%,380px) repeat-x}.room.garden,.room.kitchen,.room.beach,.room.moon{background:var(--rf)}
+.garden .wall{background-color:#3465b8;background-image:url(art/room-garden.webp)}.kitchen .wall{background-color:#f0b058;background-image:url(art/room-kitchen.webp)}.beach .wall{background-color:#52b8e6;background-image:url(art/room-beach.webp)}.moon .wall{background-color:#1f255c;background-image:url(art/room-moon.webp)}
+.garden{--rf:#7fb765}.kitchen{--rf:#c9775a}.beach{--rf:#f0d08e}.moon{--rf:#9aa0cc}
+.room.garden:before{background:var(--knit) 0 0/54px,#6fae62}.room.kitchen:before{background:var(--felt) 0 0/96px,repeating-conic-gradient(#c9695a 0 25%,#f3dcc0 0 50%) 50% 0/76px 52px}.room.beach:before{background:var(--felt) 0 0/96px,#f0cf8c}.room.moon:before{background:var(--knit) 0 0/54px,#8d93c4}
+.gmoon{position:absolute;width:19%;right:21%;top:13%}.gmoon svg{width:100%;height:auto;overflow:visible}
+.room.closed .wall,.room.closed:before,.room.closed .gmoon{filter:brightness(.55) saturate(.8)}
+.door{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:20px 30px;z-index:20}.door .big{min-width:210px}.door .treat{margin-left:4px;vertical-align:middle}
+.purse,.guests{position:absolute;top:calc(8px + var(--t));z-index:1001;background:var(--felt) 0 0/96px,#12336f;box-shadow:0 4px 6px #0004;border-radius:20px;min-height:44px;padding:4px 14px;display:flex;align-items:center;gap:6px;color:#fff}.purse{right:10px;pointer-events:none}.guests{left:10px}.guests svg{width:24px;height:24px}
+.hush{position:absolute;z-index:990;left:12%;right:12%;top:70%;text-align:center;background:var(--felt) 0 0/96px,#fffdf7;color:var(--ink);border-radius:18px;padding:10px 14px;font-weight:600;pointer-events:none}
+.room .it.lift{z-index:998!important}.room .it.lift svg{transform:scale(1.07) rotate(-2deg);transition:transform .15s}.it.bonk svg,.win.bonk,.ls .bonk .pic,#dr.bonk{animation:bonk .45s}@keyframes bonk{25%{transform:scale(1.07,.9)}55%{transform:scale(.95,1.07)}}.pet.ride{transition:none}
+.shop{position:relative}.rtabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:0 12px 9px;max-width:680px;margin:auto}.rtabs button{min-height:44px;border-radius:14px;font-weight:600;font-size:14px;background:var(--felt) 0 0/96px,var(--sea);box-shadow:0 3px 4px #0003}.rtabs .on{background-color:var(--moon);color:var(--ink)}.rtabs .shutr:not(.on){background-color:#12336f;color:#a9c4ee}
+.shop .ls small{font-size:14px;font-weight:700}.shop .ls .mine{background-color:#2f8f82}.shop .ls .myst{background-color:#8a5ab8}
+.bin{position:absolute;inset:6px 10px;display:none;place-items:center;border:3px dashed #ffffffb0;border-radius:20px;background:#12336fd9;font-weight:700;font-size:18px;pointer-events:none}.drop .bin{display:grid}.hot .bin{background:#2f8f82f2}
+.homes{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px;width:100%}.homes button{min-height:52px;border-radius:15px;background:#eadfca;color:var(--ink);font-weight:700;display:grid;place-content:center;justify-items:center;line-height:1.15}.homes small{font-size:13px;font-weight:500}.homes .on{background:#b5434f;color:#fff}
+.face.who .cat{filter:brightness(0) opacity(.45)}.card .bar2{width:80%;margin:auto;background:#eadfca}
+#nav button{position:relative}#nav .dot{position:absolute;top:4px;left:calc(50% + 10px);width:13px;height:13px;border-radius:50%;background:#ff5f57;border:2px solid #fff}
 /* tricks */
 .trick{position:relative;box-shadow:0 5px 7px #0003;background:var(--felt) 0 0/96px,var(--sea);border-radius:24px;padding:21px;margin-top:14px;display:grid;gap:10px}.trick h2{font-size:20px}.trick .mini{margin:4px auto}.trick.no{color:#cfe0f8}
 #fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:40}

@@ -6,8 +6,8 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // ---------- saved progress ----------
 const KEY = 'chonkdoku1', WHO = 'chonkdoku-players';
-const VERSION = '2.1'; // shown on the home screen
-const fresh = () => ({ stars: {}, treats: 0, items: [], seen: { pats: 1 }, daily: {}, room: ['biscuit', 'dumpling', 'mochi'], met: [], cur: {}, nap: 0, napw: 0, shown: 0, v: 2, set: { snd: true, mus: true, auto: false, pat: true, buzz: true } });
+const VERSION = '2.2'; // shown on the home screen
+const fresh = () => ({ stars: {}, treats: 0, items: [], seen: { pats: 1 }, daily: {}, room: ['biscuit', 'dumpling', 'mochi'], met: [], cur: {}, nap: 0, napw: 0, shown: 0, homes: {}, doors: [], spot: {}, run: 0, v: 2, set: { snd: true, mus: true, auto: false, pat: true, buzz: true } });
 const S = fresh();
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -35,6 +35,20 @@ function ranking(mine = points(S)) {
 const rankOf = mine => ranking(mine).findIndex(x => x.me) + 1, ahead = mine => { const a = ranking(mine), i = a.findIndex(x => x.me); return a[i - 1]; };
 const doneCount = () => { let i = 0; while (S.stars[i]) i++; return i; };
 const owned = () => CATS.filter(c => c.at === 0 || S.met.includes(c.id));
+// ---------- secret cats ----------
+// S.room is who lives in the Den; S.homes has the other rooms. S.spot = { item: [room number, x, y] }, room -1 is put away. S.run = perfect wins in a row.
+const FULL = 5, PRESENT = 25, isOpen = k => k === 'den' || S.doors.includes(k), livers = k => k === 'den' ? S.room : S.homes[k] || [];
+const setLivers = (k, a) => { if (k === 'den') S.room = a; else S.homes[k] = a; };
+const homeOf = id => ROOMS.find(m => livers(m.id).includes(id));
+const moveCat = (id, k) => { const h = homeOf(id); if (h) setLivers(h.id, livers(h.id).filter(x => x !== id)); if (k) setLivers(k, [...livers(k), id].slice(-FULL)); };
+const spotOf = t => S.spot[t.id] || [t.r || 0, t.x, t.y];
+const progress = c => ({ marble: () => Object.values(S.stars).filter(x => x === 3).length, pepper: () => S.seen.fpepper ? 3 : S.run, sunny: () => Object.keys(S.daily).length, snooze: () => S.napw, zippy: () => S.seen.fzippy ? 1 : 0 })[c.id]();
+// Everyone who has earned their way in but hasn't been let in yet.
+const waiting = () => CATS.filter(c => c.how && !S.met.includes(c.id) && (c.how === 'feat' ? progress(c) >= (c.of || 1) : c.how === 'item' ? S.items.includes(c.item) : c.how === 'find' && S.seen['f' + c.id]));
+function admit(c) {
+  S.met.push(c.id); if (c.how && c.how !== 'box') S.treats += PRESENT;
+  const own = c.item && spotOf(ITEM[c.item])[0], k = [ROOMS[own], ...ROOMS].find(m => m && isOpen(m.id) && livers(m.id).length < FULL); if (k) moveCat(c.id, k.id); save();
+}
 const buzz = p => { if (S.set.buzz && navigator.vibrate) try { navigator.vibrate(p); } catch {} };
 
 // ---------- little pictures ----------
@@ -129,7 +143,7 @@ function go(to, ...a) {
   document.body.classList.toggle('pats', S.set.pat);
   stop(); stop = () => {}; Sound.purr(false); over.innerHTML = ''; screen = to; Sound.mood(to === 'room' ? 'room' : 'home');
   nav.hidden = to === 'play';
-  nav.innerHTML = TABS.map(([k, t, i]) => `<button data-go="${k}" class="${k === to ? 'on' : ''}"${k === to ? ' aria-current="page"' : ''}>${i}${t}</button>`).join('');
+  nav.innerHTML = TABS.map(([k, t, i]) => `<button data-go="${k}" class="${k === to ? 'on' : ''}"${k === to ? ' aria-current="page"' : ''}>${i}${t}${k === 'cats' && waiting().length ? '<i class="dot"></i>' : ''}</button>`).join('');
   VIEW[to](...a);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { Sound.tap(); go(b.dataset.go); } });
@@ -167,7 +181,7 @@ const DAY = 864e5, SETS = ['snd', 'mus', 'auto', 'pat', 'buzz'], check = t => { 
 function makeCode() {
   const days = Object.keys(S.daily).sort(), t0 = Date.parse(days[0]), d = []; days.forEach(k => { d[Math.round((Date.parse(k) - t0) / DAY)] = S.daily[k]; });
   const cur = {}; for (const k in S.cur) if (k[0] === 'l') { const c = S.cur[k]; cur[k.slice(1)] = [c.cats, c.marks, c.hearts, +!!c.asked]; }
-  const o = { n: me().name, c: me().cat, s: [...Array(50)].map((_, i) => S.stars[i] || 0).join(''), t: S.treats, i: S.items, e: Object.keys(S.seen), d: days.length ? [days[0], Array.from(d, x => x || 0).join('')] : 0, r: S.room, m: S.met, x: cur, p: S.nap, w: S.napw, o: SETS.map(k => +!!S.set[k]).join('') };
+  const o = { n: me().name, c: me().cat, s: [...Array(50)].map((_, i) => S.stars[i] || 0).join(''), t: S.treats, i: S.items, e: Object.keys(S.seen), d: days.length ? [days[0], Array.from(d, x => x || 0).join('')] : 0, r: S.room, m: S.met, x: cur, p: S.nap, w: S.napw, h: S.homes, g: S.doors, f: S.spot, u: S.run, o: SETS.map(k => +!!S.set[k]).join('') };
   let hex = '1'; for (const b of new TextEncoder().encode(JSON.stringify(o))) hex += b.toString(16).padStart(2, '0');
   const body = BigInt('0x' + hex).toString(36); return ('chonk1' + body + check(body)).toUpperCase();
 }
@@ -181,8 +195,11 @@ function readCode(text) {
     if (/^[0-3]{50}$/.test(o.s)) [...o.s].forEach((c, i) => { if (/[1-3]/.test(c)) z.stars[i] = +c; });
     if (Array.isArray(o.d) && /^\d{4}-\d\d-\d\d$/.test(o.d[0]) && /^[0-3]{1,9999}$/.test(o.d[1])) [...o.d[1]].forEach((c, i) => { if (/[1-3]/.test(c)) z.daily[new Date(Date.parse(o.d[0]) + i * DAY).toISOString().slice(0, 10)] = +c; });
     z.treats = num(o.t, 1e6); z.nap = num(o.p, 1e6); z.napw = num(o.w, 1e6);
-    z.items = only(o.i, x => Object.hasOwn(ITEM, x)); z.met = only(o.m, cat); z.room = only(o.r, cat).slice(0, 5);
-    only(o.e, x => /^([ab]\d|T\d{1,2}|pats)$/.test(x)).forEach(k => { z.seen[k] = 1; });
+    z.items = only(o.i, x => Object.hasOwn(ITEM, x)); z.met = only(o.m, cat); z.room = only(o.r, cat).slice(0, FULL); z.run = num(o.u, 1e6);
+    const door = x => ROOMS.some(m => m.cost && m.id === x), used = new Set(z.room); z.doors = only(o.g, door);
+    for (const m of ROOMS) if (z.doors.includes(m.id) && Object.hasOwn(o.h || {}, m.id)) { z.homes[m.id] = only(o.h[m.id], x => cat(x) && !used.has(x)).slice(0, FULL); z.homes[m.id].forEach(x => used.add(x)); }
+    for (const [k, v] of Object.entries(o.f || {})) if (z.items.includes(k) && Array.isArray(v) && v.length === 3 && v.every(Number.isInteger) && v[0] >= -1 && v[0] < ROOMS.length && (v[0] < 1 || z.doors.includes(ROOMS[v[0]].id)) && v[1] >= 0 && v[1] <= 100 && v[2] >= 0 && v[2] <= 100) z.spot[k] = v;
+    only(o.e, x => /^([ab]\d|T\d{1,2}|pats|mv|f(pepper|zippy|giggles|purrl|peek))$/.test(x)).forEach(k => { z.seen[k] = 1; });
     SETS.forEach((k, i) => { z.set[k] = String(o.o)[i] === '1'; });
     if (!only(o.e, x => x === 'pats').length) z.set.pat = true; // a code from before the faint patterns
     for (const [k, v] of Object.entries(o.x || {})) if (/^\d{1,2}$/.test(k) && k < 50 && Array.isArray(v)) {
@@ -283,12 +300,25 @@ const VIEW = {
     $('#nap').onclick = () => play(`n${size}.${++S.nap}.${Math.random() * 1e9 | 0}`);
   },
   cats() {
-    const have = owned().map(c => c.id);
-    app.innerHTML = `<section class="page"><h1 style="font-size:32px">Your cats</h1><p style="margin-top:6px">${have.length} of ${CATS.length} found. Red ones are in your room.</p><div class="cats">${CATS.map(c => { const h = have.includes(c.id); return `<button data-c="${c.id}" class="${h ? '' : 'no'} ${S.room.includes(c.id) ? 'inn' : ''}"><span class="f">${catSVG(c)}</span>${h ? c.name : c.id === 'luna' ? 'Who?' : `Level ${c.at}`}</button>`; }).join('')}</div></section>`;
+    const have = owned().map(c => c.id), open = ROOMS.filter(m => isOpen(m.id)), knock = waiting()[0], secret = CATS.filter(c => c.how);
+    const card = c => { const h = have.includes(c.id); return `<button data-c="${c.id}" class="${h ? '' : 'no'} ${homeOf(c.id) ? 'inn' : ''}"><span class="f">${catSVG(c)}</span>${h ? c.name : c.how ? 'Secret' : c.id === 'luna' ? 'Who?' : `Level ${c.at}`}</button>`; };
+    app.innerHTML = `<section class="page"><h1 style="font-size:32px">Your cats</h1><p style="margin-top:6px">${have.length} of ${CATS.length} found. Red ones live in your rooms.</p>${knock ? '<button class="big sheen" id="kn">Somebody is at the door!<small>Tap to let them in</small></button>' : ''}<div class="cats">${CATS.filter(c => !c.how).map(card).join('')}</div>
+      <h2 style="font-size:24px;margin-top:30px">Secret cats</h2><p style="margin-top:4px">${secret.filter(c => have.includes(c.id)).length} of ${secret.length} found. Tap a shadow for a riddle.</p><div class="cats">${secret.map(card).join('')}</div></section>`;
+    const again = () => { const y = $('.page').scrollTop; go('cats'); $('.page').scrollTop = y; };
+    const letIn = c => { admit(c); gift(c, again); }; if (knock) $('#kn').onclick = () => letIn(knock);
     $$('[data-c]').forEach(b => b.onclick = () => {
-      const c = CAT[b.dataset.c]; if (!have.includes(c.id)) { Sound.unpaw(); b.classList.remove('poke'); void b.offsetWidth; b.classList.add('poke'); return; }
-      const inn = S.room.includes(c.id); Sound.meow(voice(c.id));
-      modal(`<div class="face poke" id="f">${catSVG(c)}</div><h2>${c.name}</h2><p>${c.bio}</p><button class="big ${inn ? 'quiet' : ''}" data-a="i">${inn ? 'Send out of the room' : 'Invite to the room'}</button><button class="big moon" data-a="x">Close</button>`, { x: shut, i: () => { if (inn) S.room = S.room.filter(x => x !== c.id); else S.room = [...S.room, c.id].slice(-5); save(); VIEW.cats(); shut(); Sound.land(4); } });
+      const c = CAT[b.dataset.c];
+      if (!have.includes(c.id)) {
+        Sound.unpaw(); b.classList.remove('poke'); void b.offsetWidth; b.classList.add('poke'); if (!c.how) return; if (waiting().includes(c)) return letIn(c);
+        const n = c.how === 'feat' && c.of ? Math.min(progress(c), c.of) : -1;
+        return modal(`<div class="face who">${catSVG(c)}</div><h2>Who could it be?</h2><p>${c.clue}</p>${n >= 0 ? `<div class="bar2"><i style="width:${n / c.of * 100}%"></i></div><p><b>${n} of ${c.of}</b></p>` : ''}<button class="big moon" data-a="x">Got it</button>`, { x: shut });
+      }
+      Sound.meow(voice(c.id)); let moved = false;
+      const homes = () => open.map(m => `<button data-a="h" data-h="${m.id}" class="${homeOf(c.id) === m ? 'on' : ''}" aria-pressed="${homeOf(c.id) === m}">${m.tab}<small>${livers(m.id).length} of ${FULL}</small></button>`).join('');
+      modal(`<div class="face poke" id="f">${catSVG(c)}</div><h2>${c.name}</h2><p>${c.bio}</p><p style="font-weight:700">Where should ${c.name} live?</p><div class="homes" id="hm">${homes()}</div><p id="hn" style="font-size:15px" role="status"></p><button class="big moon" data-a="x">Done</button>`, { x: () => { shut(); if (moved) again(); }, h: e => {
+        const k = e.dataset.h, was = homeOf(c.id)?.id === k, out = !was && livers(k).length >= FULL ? livers(k)[0] : null; moveCat(c.id, was ? null : k); save(); moved = true; $('#hm').innerHTML = homes(); Sound.land(4);
+        $('#hn').textContent = was ? `${c.name} is resting for now.` : out ? `Full house! ${CAT[out].name} went for a rest.` : `${c.name} moved in!`;
+      } });
       $('#f').onpointerdown = () => poke($('#f'), c.id);
     });
   },
@@ -297,7 +327,7 @@ const VIEW = {
     app.innerHTML = `<section class="page"><h1 style="font-size:32px">Cat School</h1><p style="margin-top:6px">Every trick here has a twin in real Sudoku.</p><div class="trick"><h2>The rules</h2><p>Every row, every column and every rug gets exactly one cat. Cats never touch, not even at the corners.</p><p>Tap for an X, meaning "no cat here". Drag your finger to X lots of tiles at once, or drag along X's to wipe them. Double-tap to seat a cat.</p></div>
     ${T.map(t => d >= t.at ? `<div class="trick"><h2>${t.name}</h2><p>${t.text}</p>${mini(t.m)}<p>${t.sud}</p></div>` : `<div class="trick no"><h2>A secret trick</h2><p>Professor Pudge will teach it in ${CH[t.at / 10 | 0].name}, level ${t.at % 10 + 1}.</p></div>`).join('')}</section>`;
   },
-  room() { roomView(); },
+  room(k) { roomView(k); },
   scores() {
     const now = points(S), was = Math.min(S.shown || 0, now), order = m => ranking(m), key = x => x.cpu ? x.name : 'p' + x.name, A = order(was), B = order(now), next = ahead(now), rk = m => m.findIndex(x => x.me);
     const row = (x, i) => `<div class="rw ${x.me ? 'me' : ''}" data-k="${esc(key(x))}" style="--i:${i}"><b class="no">${i + 1}</b><span class="av">${face(x.cat, { s: 1 })}</span><span class="nm">${esc(x.name)}${x.cpu ? '<small>Computer</small>' : x.me ? '<small>You</small>' : '<small>Player</small>'}</span><b class="pt">${x.pts.toLocaleString()}</b></div>`;
@@ -321,48 +351,117 @@ function poke(e, id) {
   const [x, y] = mid(e); burst(x, y, 'heart', 2);
 }
 
-// ---------- the room ----------
-function roomView(fresh) {
-  const its = S.items.map(i => ITEM[i]).filter(Boolean);
-  app.innerHTML = `<section class="page roomp"><div class="room"><div class="win"><span class="wm">${moon(doneCount() / 50)}</span>${pic('window', 108)}</div>
-    ${its.map(t => `<div class="it ${t.id === fresh ? 'new' : ''}" style="left:${t.x}%;top:${t.y}%;width:${t.w}%;z-index:${t.back ? 1 : t.front ? t.y * 10 + 20 : t.y * 10 - 60}">${itemSVG(t)}</div>`).join('')}</div>
-    <div class="shop"><div class="hd"><h1>${its.length === ITEMS.length ? 'The cosiest room in town' : 'Shop'}</h1>${treats(S.treats)}</div><div class="ls">${ITEMS.filter(t => !S.items.includes(t.id)).map(t => `<button data-b="${t.id}" class="${t.cost > S.treats ? 'poor' : ''}"><span class="pic">${itemSVG(t)}</span>${t.name}${treats(t.cost)}</button>`).join('') || '<p>You bought everything. The cats are speechless.</p>'}</div></div></section>`;
-  const R = $('.room'), pets = [];
+// ---------- the rooms ----------
+let inRoom = 'den';
+// Which part of a furniture picture is really there, so a finger can reach past the empty corners of something in front.
+const MASK = {};
+function mask(id) {
+  if (MASK[id]) return; const m = new Image(), o = MASK[id] = { a: null };
+  m.onload = () => { try { const w = 48, h = Math.max(1, Math.round(48 * m.height / m.width)), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(m, 0, 0, w, h); Object.assign(o, { w, h, a: x.getImageData(0, 0, w, h).data }); } catch {} };
+  m.src = `art/item-${id}.webp`;
+}
+function solid(t, fx, fy) {
+  if (fx < -.04 || fy < -.06 || fx > 1.04 || fy > 1.06) return false; const o = MASK[t.id]; if (!o?.a) return true;
+  const [, , w, h] = t.vb.split(' ').map(Number), X = Math.round((fx * w + 8) / (w + 16) * o.w), Y = Math.round((fy * h + 8) / (h + 16) * o.h);
+  for (let y = Y - 2; y <= Y + 2; y++) for (let x = X - 2; x <= X + 2; x++) if (x >= 0 && y >= 0 && x < o.w && y < o.h && o.a[(y * o.w + x) * 4 + 3] > 90) return true;
+  return false;
+}
+const BOXES = [120, 150, 180]; // mystery boxes: always a new cat, never luck
+function roomView(k = inRoom, fresh) {
+  inRoom = k; const no = ROOMS.findIndex(m => m.id === k), rm = ROOMS[no], open = isOpen(k), its = S.items.map(i => ITEM[i]).filter(t => t && spotOf(t)[0] === no), away = S.items.map(i => ITEM[i]).filter(t => t && spotOf(t)[0] < 0);
+  const sale = ITEMS.filter(t => (t.r || 0) === no && !S.items.includes(t.id)), boxed = CATS.filter(c => c.how === 'box'), next = boxed.find(c => !S.met.includes(c.id)), price = BOXES[boxed.indexOf(next)], crowd = livers(k);
+  const zOf = (t, y) => Math.round(t.wall ? 1 : t.back ? 2 : t.front ? y * 10 + 20 : y * 10 - 60), at = {}; its.forEach(t => { const [, x, y] = spotOf(t); at[t.id] = { x, y }; mask(t.id); });
+  const card = (t, a, sub, c = '') => `<button data-${a}="${t.id}" class="${c}"><span class="pic">${t.pic || itemSVG(t)}</span>${t.name}${sub}</button>`;
+  app.innerHTML = `<section class="page roomp"><div class="room ${k} ${open ? '' : 'closed'}"><div class="wall"></div>${k === 'den' ? `<div class="win"><span class="wm">${moon(doneCount() / 50)}</span>${pic('window', 108)}</div>` : k === 'garden' ? `<div class="gmoon">${moon(doneCount() / 50)}</div>` : ''}
+    ${its.map(t => `<div class="it ${t.id === fresh ? 'new' : ''}" data-i="${t.id}" style="left:${at[t.id].x}%;top:${at[t.id].y}%;width:${t.w}%;z-index:${zOf(t, at[t.id].y)}">${itemSVG(t)}</div>`).join('')}
+    ${open ? `<button class="guests" data-go="cats" aria-label="Choose who lives here">${ICO.cat}<b>${crowd.length} of ${FULL}</b></button>${crowd.length ? '' : '<p class="hush">Very quiet in here. Tap the cat button to invite somebody.</p>'}` : `<div class="door"><h2>${rm.name}</h2><p>${rm.text}</p><button class="big ${rm.cost > S.treats ? 'quiet' : ''}" id="dr">Open for ${treats(rm.cost)}</button></div>`}<div class="purse">${treats(S.treats)}</div></div>
+    <div class="shop"><div class="rtabs" role="tablist">${ROOMS.map(m => `<button data-r="${m.id}" role="tab" aria-selected="${m.id === k}" class="${m.id === k ? 'on' : ''} ${isOpen(m.id) ? '' : 'shutr'}">${m.tab}</button>`).join('')}</div>
+    <div class="ls">${open ? away.map(t => card(t, 'p', '<small>Put here</small>', 'mine')).join('') : ''}${sale.map(t => card(t, 'b', treats(t.cost), !open || t.cost > S.treats ? 'poor' : '')).join('')}${next ? card({ id: 'mystery', name: 'Mystery box', pic: pic('gift', 136) }, 'b', treats(price), price > S.treats ? 'poor' : 'myst') : ''}${sale.length || away.length || next ? '' : '<p>You bought everything here. The cats are speechless.</p>'}</div><p class="bin">Let go to put it away</p></div></section>`;
+  const R = $('.room'), strip = $('.shop'), pets = [], timers = [], els = {}; $$('.it', R).forEach(e => els[e.dataset.i] = e);
+  const redo = id => { const x = $('.ls').scrollLeft; stop(); stop = () => {}; roomView(k, id); $('.ls').scrollLeft = x; };
+  const short = (n, b) => { Sound.oops(); if (b) { b.classList.remove('bonk'); void b.offsetWidth; b.classList.add('bonk'); } talk(pets[0]?.e || $('.purse'), `${n} more ${n === 1 ? 'treat' : 'treats'}`); };
+  // a secret cat found or tempted in here comes straight in
+  const knock = () => { const c = waiting().find(c => c.how !== 'feat'); if (c) timers.push(later(() => { if (screen !== 'room' || over.innerHTML || S.met.includes(c.id)) return; admit(c); gift(c, () => redo()); }, 900)); };
+  $$('[data-r]').forEach(b => b.onclick = () => { if (b.dataset.r === k) return; Sound.click('switch'); go('room', b.dataset.r); });
+  $('.rtabs .on').scrollIntoView({ block: 'nearest', inline: 'center' });
+  $$('[data-p]').forEach(b => b.onclick = () => { const t = ITEM[b.dataset.p]; S.spot[t.id] = [no, t.x, t.y]; save(); Sound.land(4); redo(t.id); });
+  if (!open) $('#dr').onclick = () => {
+    if (rm.cost > S.treats) return short(rm.cost - S.treats, $('#dr'));
+    S.treats -= rm.cost; S.doors.push(k); owned().filter(c => !homeOf(c.id)).slice(0, 3).forEach(c => moveCat(c.id, k)); save(); redo(); Sound.win(); buzz([20, 50, 20]); const [x, y] = mid($('.room')); shout('Open!', x, y, 40); burst(x, y, 'conf', 36);
+  };
   $$('[data-b]').forEach(b => b.onclick = () => {
+    if (b.dataset.b === 'mystery') { if (price > S.treats) return short(price - S.treats, b); S.treats -= price; admit(next); return gift(next, () => redo()); }
     const t = ITEM[b.dataset.b];
-    if (t.cost > S.treats) { Sound.oops(); talk(pets[0]?.e, `${t.cost - S.treats} more treats`); return; }
-    S.treats -= t.cost; S.items.push(t.id); save(); Sound.land(5); Sound.yay(3); const x = $('.ls').scrollLeft; stop(); roomView(t.id); $('.ls').scrollLeft = x; burst(...mid($('.new')), 'star', 8);
+    if (!open) { Sound.oops(); talk($('.door h2'), 'Open the door first'); return; }
+    if (t.cost > S.treats) return short(t.cost - S.treats, b);
+    S.treats -= t.cost; S.items.push(t.id); save(); Sound.land(5); Sound.yay(3); redo(t.id); const e = $('.it.new'); if (e) burst(...mid(e), 'star', 8);
   });
-  const timers = [];
   function talk(e, text) { if (!e) return; $$('.bubble', R).forEach(b => b.remove()); const b = document.createElement('div'); b.className = 'bubble'; b.textContent = text; R.append(b); const w = b.offsetWidth / 2 + 6, r = R.getBoundingClientRect(), q = e.getBoundingClientRect(); b.style.left = Math.max(w, Math.min(r.width - w, q.left - r.left + q.width / 2)) + 'px'; b.style.top = Math.max(40, q.top - r.top - 4) + 'px'; timers.push(later(() => b.remove(), 1900)); }
   const spots = its.filter(t => t.sit != null);
   const place = (p, x, y, z) => { p.x = x; p.y = y; p.e.style.left = x + '%'; p.e.style.top = y + '%'; p.e.style.zIndex = Math.round(z ?? y * 10); };
-  const spotY = t => { const el = $$('.it', R)[its.indexOf(t)], h = el.offsetHeight / R.offsetHeight * 100; return t.y - h + (t.sit + 18) * h / 100 + 5; };
-  S.room.forEach((id, i) => {
+  const high = t => els[t.id].offsetHeight / R.offsetHeight * 100;
+  const spotY = t => { const h = high(t); return at[t.id].y - h + (t.sit + 18) * h / 100 + 5; };
+  const perch = (p, t) => { p.on = t; place(p, at[t.id].x, spotY(t), t.front ? at[t.id].y * 10 + 10 : at[t.id].y * 10 + 5); };
+
+  // Furniture: drag to move it, drag down onto the shop to put it away.
+  let grab = null, thumps = 0;
+  R.onpointerdown = ev => {
+    if (!open || grab || !ev.isPrimary || ev.target.closest('.pet,button')) return;
+    const t = [...its].sort((a, b) => els[b.id].style.zIndex - els[a.id].style.zIndex || its.indexOf(b) - its.indexOf(a)).find(t => { const q = $('svg', els[t.id]).getBoundingClientRect(); return solid(t, (ev.clientX - q.left) / q.width, (ev.clientY - q.top) / q.height); });
+    if (!t) { // somebody is asleep behind the Den window
+      if (ev.target.closest('.win') && !S.met.includes('peek')) { const w = $('.win'); w.classList.remove('bonk'); void w.offsetWidth; w.classList.add('bonk'); Sound.knock(++thumps); buzz(15); if (thumps === 2) talk(w, 'Mmmf?'); if (thumps === 4) talk(w, 'Coming, coming...'); if (thumps >= 5) { S.seen.fpeek = 1; save(); knock(); } }
+      return;
+    }
+    try { R.setPointerCapture(ev.pointerId); } catch {} const r = R.getBoundingClientRect(), o = at[t.id];
+    grab = { t, e: els[t.id], sx: ev.clientX, sy: ev.clientY, dx: ev.clientX - r.left - o.x * r.width / 100, dy: ev.clientY - r.top - o.y * r.height / 100, old: { ...o } };
+  };
+  R.onpointermove = ev => {
+    if (!grab) return; const { t, e } = grab;
+    if (!grab.moved) { if (Math.hypot(ev.clientX - grab.sx, ev.clientY - grab.sy) < 8) return; grab.moved = true; e.classList.remove('new', 'bonk'); e.classList.add('lift'); strip.classList.add('drop'); Sound.click('switch'); buzz(12); grab.on = pets.filter(p => p.on === t); grab.on.forEach(p => { p.busy = true; p.e.classList.add('ride'); }); }
+    const r = R.getBoundingClientRect(); at[t.id].x = (ev.clientX - r.left - grab.dx) / r.width * 100; at[t.id].y = (ev.clientY - r.top - grab.dy) / r.height * 100;
+    e.style.left = at[t.id].x + '%'; e.style.top = at[t.id].y + '%'; strip.classList.toggle('hot', ev.clientY > r.bottom + 6); grab.on.forEach(p => { perch(p, t); p.e.style.zIndex = 999; });
+  };
+  const letGo = (ev, cancel) => {
+    if (!grab) return; const { t, e, moved, on = [], old } = grab, hot = strip.classList.contains('hot'); grab = null; strip.classList.remove('drop', 'hot');
+    if (!moved) { e.classList.remove('new', 'bonk'); void e.offsetWidth; e.classList.add('bonk'); Sound.tap(); buzz(8); return; }
+    e.classList.remove('lift');
+    if (cancel) at[t.id] = old; else if (hot) { S.spot[t.id] = [-1, 0, 0]; save(); Sound.unpaw(); return redo(); }
+    const o = at[t.id], side = Math.min(50, t.w * .3), h = high(t);
+    o.x = Math.round(Math.max(side, Math.min(100 - side, o.x))); o.y = Math.round(t.wall ? Math.max(Math.min(h + 1, 57), Math.min(57, o.y)) : Math.max(62, Math.min(99, o.y)));
+    e.style.left = o.x + '%'; e.style.top = o.y + '%'; e.style.zIndex = zOf(t, o.y); void e.offsetWidth; e.classList.add('bonk');
+    on.forEach(p => { perch(p, t); void p.e.offsetWidth; p.e.classList.remove('ride'); timers.push(later(() => p.busy = false, 6000)); });
+    if (!cancel) { S.spot[t.id] = [no, o.x, o.y]; S.seen.mv = 1; save(); Sound.land(3); buzz(20); const [x, y] = mid(e); burst(x, y + e.offsetHeight * .4, 'fur', 4); }
+  };
+  R.onpointerup = ev => letGo(ev); R.onpointercancel = ev => letGo(ev, true);
+
+  let tickle = { id: '', n: 0 };
+  crowd.forEach((id, i) => {
     const e = document.createElement('div'); e.className = 'pet'; e.innerHTML = catSVG(id); R.append(e);
     const p = { e, id }; pets.push(p); place(p, 18 + i * 17, 74 + (i * 7) % 20);
     let hold, moved, sx, sy, held;
-    e.onpointerdown = ev => { e.setPointerCapture(ev.pointerId); sx = ev.clientX; sy = ev.clientY; moved = false; held = true; p.busy = true; e.classList.remove('walk'); hold = later(() => { if (held && !moved) { Sound.purr(true); buzz([20, 40, 20, 40, 20]); p.purr = setInterval(() => burst(...mid(e), 'heart', 2), 350); } }, 350); };
-    e.onpointermove = ev => { if (!held) return; if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 9) return; if (!moved) { moved = true; clearInterval(p.purr); Sound.purr(false); e.classList.add('held'); Sound.meow(voice(id) * 1.15); talk(e, pick(['Eep!', 'Put me down! Or don\'t.', 'I am noodle.', 'Wheee!'])); } const r = R.getBoundingClientRect(); place(p, (ev.clientX - r.left) / r.width * 100, (ev.clientY - r.top + 60) / r.height * 100); };
+    e.onpointerdown = ev => { if (grab) return; e.setPointerCapture(ev.pointerId); sx = ev.clientX; sy = ev.clientY; moved = false; held = true; p.busy = true; e.classList.remove('walk'); hold = later(() => { if (held && !moved) { const t0 = Date.now(); Sound.purr(true); buzz([20, 40, 20, 40, 20]); p.purr = setInterval(() => { burst(...mid(e), 'heart', 2); if (Date.now() - t0 > 3800 && !S.seen.fpurrl) { S.seen.fpurrl = 1; save(); talk(e, 'Did you hear that?'); } }, 350); } }, 350); };
+    e.onpointermove = ev => { if (!held) return; if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 9) return; if (!moved) { moved = true; p.on = null; clearInterval(p.purr); Sound.purr(false); e.classList.add('held'); Sound.meow(voice(id) * 1.15); talk(e, pick(['Eep!', 'Put me down! Or don\'t.', 'I am noodle.', 'Wheee!'])); } const r = R.getBoundingClientRect(); place(p, (ev.clientX - r.left) / r.width * 100, (ev.clientY - r.top + 60) / r.height * 100); };
     const up = () => {
       if (!held) return; held = false; clearTimeout(hold); clearInterval(p.purr); Sound.purr(false); later(() => p.busy = false, 5000);
-      if (!moved) { poke(e, id); talk(e, pick(CAT[id].say)); return; }
+      if (!moved) { poke(e, id); tickle = { id, n: tickle.id === id ? tickle.n + 1 : 1 }; talk(e, tickle.n > 5 && !S.met.includes('giggles') ? pick(['Hee hee!', 'Stop it!', 'That tickles!']) : pick(CAT[id].say)); if (tickle.n >= 10 && !S.seen.fgiggles) { S.seen.fgiggles = 1; save(); } knock(); return; }
       e.classList.remove('held'); e.classList.add('fall');
-      const sp = spots.find(t => Math.abs(t.x - p.x) < t.w * .55 && Math.abs(spotY(t) - p.y) < 16);
-      if (sp) { p.busy = true; place(p, sp.x, spotY(sp), sp.front ? sp.y * 10 + 10 : sp.y * 10 + 5); later(() => talk(e, sp.say), 400); later(() => p.busy = false, 14000); }
+      const sp = spots.find(t => Math.abs(at[t.id].x - p.x) < t.w * .55 && Math.abs(spotY(t) - p.y) < 16);
+      if (sp) { p.busy = true; perch(p, sp); later(() => talk(e, sp.say), 400); later(() => p.busy = false, 14000); }
       else place(p, Math.max(8, Math.min(92, p.x)), Math.max(68, Math.min(98, p.y)));
       later(() => { e.classList.remove('fall', 'poke'); void e.offsetWidth; e.classList.add('poke'); Sound.land(2); buzz(20); burst(...mid(e), 'fur', 5); }, 320);
     };
     e.onpointerup = up; e.onpointercancel = up;
   });
   const walk = setInterval(() => {
-    const p = pick(pets); if (!p || p.busy) return; p.e.classList.add('walk');
+    const p = pick(pets); if (!p || p.busy || over.innerHTML) return; p.e.classList.add('walk'); p.on = null;
     const sp = Math.random() < .3 && spots.length && pick(spots);
-    if (sp && !pets.some(q => q !== p && Math.abs(q.x - sp.x) < 5)) { place(p, sp.x, spotY(sp), sp.front ? sp.y * 10 + 10 : sp.y * 10 + 5); p.busy = true; later(() => p.busy = false, 9000); }
+    if (sp && grab?.t !== sp && !pets.some(q => q !== p && Math.abs(q.x - at[sp.id].x) < 5)) { perch(p, sp); p.busy = true; later(() => p.busy = false, 9000); }
     else place(p, 10 + Math.random() * 80, 72 + Math.random() * 24);
     later(() => p.e.classList.remove('walk'), 1600);
   }, 2400);
   stop = () => { clearInterval(walk); timers.forEach(clearTimeout); pets.forEach(p => clearInterval(p.purr)); Sound.purr(false); };
+  if (open) knock();
+  if (open && its.length && pets.length && !S.seen.mv) timers.push(later(() => talk(pets[0].e, 'Drag the furniture to move it!'), 1100));
 }
 
 // ---------- playing ----------
@@ -390,6 +489,7 @@ function play(key, before) {
   const ch = lv >= 0 ? lv / 10 | 0 : -1, bg = ch >= 0 ? CH[ch].bg : key[0] === 'd' ? '#6f3d58' : '#24625f', place = ch >= 0 ? CH[ch].key : key[0] === 'd' ? 'daily' : 'nap';
   Sound.mood(ch >= 0 ? place : key[0] === 'd' ? 'bakery' : 'fort');
   const old = S.cur[key], cats = new Set(old ? old.cats : p.giv), marks = new Set(old ? old.marks : []);
+  const began = old ? 0 : Date.now();
   let hearts = old ? old.hearts : 3, asked = old ? old.asked : false, mode = 'paw', streak = 0, undo = [], over_ = false, hint = null, helpStage = 0;
   const auto = () => S.set.auto;
   const foggy = c => p.fog.includes(c) && !cats.has(c) && !g.nb[c].some(d => cats.has(d));
@@ -528,7 +628,7 @@ function play(key, before) {
     later(() => $$('.board .k:not(.nope)').forEach(k => { k.classList.add('sad'); later(() => k.classList.remove('sad'), 600); }), 250); marks.add(c); later(() => paint(c), 1100); keep();
     const t = { touch: () => `Too close! ${cname(w.cat)} needs elbow room.`, row: () => `${cname(w.cat)} already has that row.`, col: () => `${cname(w.cat)} already has that column.`, reg: () => foggy(c) ? 'That foggy rug already has its cat.' : `${cname(w.cat)} already has the ${name(p.reg[c])}.`, crate: () => `That crate wants exactly ${w.n} ${w.n === 1 ? 'cat' : 'cats'} touching it.`, empty: () => `If a cat sat there, ${uname(w.u)} would ${w.deep ? 'end up with' : 'have'} nowhere for its own cat.`, later: () => 'Not there. That would leave another cat with nowhere to sit.' }[w.t]();
     say(t); (w.why || (w.u ? unitCells(w.u) : [])).forEach(d => { cell[d].classList.add('bad'); later(() => cell[d].classList.remove('bad'), 2500); });
-    if (hearts <= 0) { over_ = true; delete S.cur[key]; save(); later(() => { Sound.meow(.6); modal(`<div class="face">${catSVG('dumpling', { sleep: true })}</div><h2>Nap break</h2><p>${t.replace('this row', 'one row').replace('this column', 'one column')}</p><p>That's three. Same puzzle, fresh start?</p><button class="big" data-a="r">Try again</button><button class="big quiet" data-a="q">Leave</button>`, { r: () => play(key), q: leave }); }, 1400); }
+    if (hearts <= 0) { over_ = true; S.run = 0; delete S.cur[key]; save(); later(() => { Sound.meow(.6); modal(`<div class="face">${catSVG('dumpling', { sleep: true })}</div><h2>Nap break</h2><p>${t.replace('this row', 'one row').replace('this column', 'one column')}</p><p>That's three. Same puzzle, fresh start?</p><button class="big" data-a="r">Try again</button><button class="big quiet" data-a="q">Leave</button>`, { r: () => play(key), q: leave }); }, 1400); }
   }
   const leave = () => go(lv >= 0 ? 'levels' : 'daily');
   function win() {
@@ -537,9 +637,10 @@ function play(key, before) {
     const st = 1 + (hearts === 3) + !asked; let earn = 2, bonus = '';
     if (lv >= 0) { const b = S.stars[lv] || 0; if (!b) earn = 5 + st * 5; else if (st > b) earn = (st - b) * 5; S.stars[lv] = Math.max(b, st); }
     else if (key[0] === 'd') { const k = key.slice(1); if (!S.daily[k]) { earn = 15; S.daily[k] = st; if (Object.keys(S.daily).length % 7 === 0) { earn += 30; bonus = 'Seven paw stamps! 30 extra treats.'; } } }
-    else { earn = 5; S.napw++; }
+    else { earn = 10; S.napw++; }
+    S.run = st === 3 ? S.run + 1 : 0; if (S.run >= 3) S.seen.fpepper = 1; if (n > 8 && began && Date.now() - began < 18e4) S.seen.fzippy = 1;
     S.treats += earn;
-    const c = lv >= 0 && CATS.find(c => c.at === lv + 1 && !S.met.includes(c.id)); if (c) { S.met.push(c.id); if (S.room.length < 5) S.room.push(c.id); }
+    const c = lv >= 0 && CATS.find(c => c.at === lv + 1 && !S.met.includes(c.id)) || waiting()[0]; if (c) admit(c);
     const end = lv >= 0 && lv % 10 === 9 && !S.seen['b' + ch]; save();
     unlight();
     say('Everybody has a spot! Purrfect.');
@@ -631,7 +732,7 @@ function gift(c, then) {
   modal(`<h2>${luna ? 'Somebody big is here' : 'The box is wobbling'}</h2><button class="gift" data-a="k" aria-label="Open the box">${box}</button><p id="gt">Tap it!</p>`, { k: b => {
     if (n++ < 2) { b.classList.remove('k1'); void b.offsetWidth; b.classList.add('k1'); Sound.knock(n); buzz(20); $('#gt').textContent = n === 1 ? 'Something is stuck in there.' : 'It is a very tight fit...'; return; }
     burst(...mid(b), 'conf', 30); Sound.win(); Sound.meow(voice(c.id), .5);
-    modal(`<div class="face plop" style="width:170px;height:170px">${catSVG(c)}</div><h2>${c.name}</h2><p>${c.bio}</p><button class="big" data-a="x">Welcome!</button>`, { x: () => { shut(); then(); } });
+    modal(`<div class="face plop" style="width:170px;height:170px">${catSVG(c)}</div><h2>${c.name}</h2><p>${c.bio}</p>${c.how && c.how !== 'box' ? `<p style="display:flex;gap:8px;justify-content:center;font-weight:700">A present: ${treats('+' + PRESENT)}</p>` : ''}<p style="font-size:15px">${homeOf(c.id) ? `Now living in the ${homeOf(c.id).name.replace('The ', '')}.` : `Your rooms are full, so ${c.name} is resting. Swap cats on the Cats page.`}</p><button class="big" data-a="x">Welcome!</button>`, { x: () => { shut(); then(); } });
   } });
 }
 
@@ -646,4 +747,4 @@ function boot(d) {
 if (hot && hot.snapshot) hot.snapshot(() => ({ S, P }));
 hot && hot.ready ? hot.ready(boot) : boot(hot && hot.data);
 // Fetch the board's pictures ahead of time, so nothing pops in late.
-addEventListener('load', () => setTimeout(() => ['x-d', 'x-l', 'fog', 'tile-fog', 'puff', 'star', 'heart', 'crate', 'oven', 'eye-shut', 'eye-shut-l', ...HUES.flatMap((_, i) => [`tile-${i}`, `tile-${i}s`]), ...CATS.flatMap(c => [`cat-${c.id}-s`, 'eye-' + c.id])].forEach(n => { const i = new Image(); i.src = `art/${n}.webp`; (window.ART_KEEP ||= []).push(i); }), 400));
+addEventListener('load', () => setTimeout(() => ['x-d', 'x-l', 'fog', 'tile-fog', 'puff', 'star', 'heart', 'crate', 'oven', 'eye-shut', 'eye-shut-l', ...HUES.flatMap((_, i) => [`tile-${i}`, `tile-${i}s`]), ...owned().flatMap(c => [`cat-${c.id}-s`, 'eye-' + c.id])].forEach(n => { const i = new Image(); i.src = `art/${n}.webp`; (window.ART_KEEP ||= []).push(i); }), 400));

@@ -7,12 +7,15 @@ A fat-cat logic puzzle for phones. One cat per row, column and rug; no cats touc
 - `node tools/check.js` proves every puzzle has exactly one answer; `node tools/lesson-check.js` checks the lesson pictures.
 - `node tools/shots.js <folder> a` and `... b` play through the game at iPhone size (run both at once); `touch.js` tests real finger drags; `nap-check.js` the endless boards; `quick.js <folder>` lessons and hints at three sizes. All need Playwright.
 
+- `node tools/rooms-check.js` opens every room, buys, drags and puts away furniture, and finds every secret cat the way a player would.
 - `node tools/hint-look.js` checks that every hint names the right rule and lights the right tiles.
 - `node tools/hint-check.js` solves every board from hints alone; `node tools/sound-check.js` measures the sounds (an X must be a squish, not a beep; nothing may clip).
 
 - `site/assets/audio/` holds the recordings, all CC0; `SOURCES.md` in there says where each came from and how to swap one. If a file is missing, the game makes its own sound instead.
 - `node tools/audio-check.js` plays the recordings in a browser (loops, switches, missing files, offline); `node tools/colour-check.js` keeps rug colours apart, for colour-blind players too; `node tools/look-check.js` checks quilt shapes, that fog hides its rugs, tile sizes, and smoothness on a slowed-down processor.
 - `sh tools/test-all.sh <folder>` runs every check side by side.
+
+Rooms, furniture and prices are in `site/room.js` (drawings for the newer pieces in `tools/art/vectors.js`). Secret cats have `how` in `site/cats.js`: `feat` (goals), `item` (tempted in by furniture), `find` (hidden in the rooms) or `box` (mystery box); what counts is under "secret cats" in `site/game.js`.
 
 Players, their separate saves and the Top Cats scoreboard live only on the device. The other names on the board are made-up computer players and are labelled that way.
 
