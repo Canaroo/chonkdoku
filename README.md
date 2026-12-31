@@ -9,6 +9,10 @@ A fat-cat logic puzzle for phones. One cat per row, column and rug; no cats touc
 
 - `node tools/hint-check.js` solves every board from hints alone; `node tools/sound-check.js` measures the sounds (an X must be a squish, not a beep; nothing may clip).
 
+- `sh tools/test-all.sh <folder>` runs every check side by side.
+
+Players, their separate saves and the Top Cats scoreboard live only on the device. The other names on the board are made-up computer players and are labelled that way.
+
 Progress is saved in the browser under `chonkdoku1`: keep that key and the level order, or old saves break.
 
 ## Hosting

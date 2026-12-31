@@ -3,7 +3,7 @@ const {chromium,devices}=require('playwright'),assert=require('assert'),out=proc
 await p.addInitScript(()=>{if(!localStorage.chonkdoku1)localStorage.chonkdoku1=JSON.stringify({stars:{0:3,1:2},treats:35,items:['rug'],met:['bean'],seen:{a0:1,t3:1},cur:{l2:{cats:[1],marks:[2,3],hearts:2}},set:{snd:true,auto:true,buzz:true}})});
 await p.goto('file://'+require('path').join(__dirname,'../site/index.html'));
 const up=await p.evaluate(()=>({st:S.stars,tr:S.treats,met:S.met,items:S.items,cur:S.cur,auto:S.set.auto}));assert.deepEqual(up,{st:{0:3,1:2},tr:35,met:['bean'],items:['rug'],cur:{},auto:false});console.log('old save upgraded');
-await p.evaluate(()=>{S.seen.T9=1;play('l9')});await p.waitForTimeout(400);const d=await c.newCDPSession(p),n=9,w=t=>p.waitForTimeout(t);
+await p.evaluate(()=>{P.list[0].name='Tester';shut();S.seen.T9=1;play('l9')});await p.waitForTimeout(400);const d=await c.newCDPSession(p),n=9,w=t=>p.waitForTimeout(t);
 const at=async i=>{const x=await p.locator(`.board .c[data-i="${i}"]`).boundingBox();return{x:x.x+x.width/2,y:x.y+x.height/2}};
 const T=(type,pt)=>d.send('Input.dispatchTouchEvent',{type,touchPoints:pt?[pt]:[]});
 const drag=async(a,z,steps,gap,rest=0)=>{const A=await at(a),Z=await at(z);await T('touchStart',A);await w(rest);for(let i=1;i<=steps;i++){await T('touchMove',{x:A.x+(Z.x-A.x)*i/steps,y:A.y+(Z.y-A.y)*i/steps});if(gap)await w(gap)}await T('touchEnd')};

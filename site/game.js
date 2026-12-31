@@ -5,13 +5,31 @@ const later = (f, t) => setTimeout(f, t), pick = a => a[Math.random() * a.length
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // ---------- saved progress ----------
-const KEY = 'chonkdoku1';
-const S = { stars: {}, treats: 0, items: [], seen: {}, daily: {}, room: ['biscuit', 'dumpling', 'mochi'], met: [], cur: {}, nap: 0, v: 2, set: { snd: true, mus: true, auto: false, pat: false, buzz: true } };
-function load(o) { if (!o) return; for (const k in S) if (o[k] != null) S[k] = k === 'set' ? { ...S.set, ...o.set } : o[k];
+const KEY = 'chonkdoku1', WHO = 'chonkdoku-players';
+const fresh = () => ({ stars: {}, treats: 0, items: [], seen: {}, daily: {}, room: ['biscuit', 'dumpling', 'mochi'], met: [], cur: {}, nap: 0, napw: 0, shown: 0, v: 2, set: { snd: true, mus: true, auto: false, pat: false, buzz: true } });
+const S = fresh();
+const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const write = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+function load(o) {
+  Object.assign(S, fresh()); if (!o) return;
+  for (const k in S) if (o[k] != null) S[k] = k === 'set' ? { ...S.set, ...o.set } : o[k];
   // version 2 changed every board: stars, cats and furniture stay, half-played boards don't
-  if (o.v !== 2) { S.v = 2; S.cur = {}; S.set.auto = false; } }
-try { load(JSON.parse(localStorage.getItem(KEY))); } catch {}
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
+  if (o.v !== 2) { S.v = 2; S.cur = {}; S.set.auto = false; }
+}
+// The first player keeps the original save key, so nobody who played before names existed loses anything.
+let P = read(WHO); if (!P || !Array.isArray(P.list) || !P.list.length) P = { now: 0, list: [{ id: '', name: '', cat: 'biscuit' }] };
+const me = () => P.list[P.now] || P.list[0], slot = p => KEY + (p.id && '-' + p.id);
+load(read(slot(me())));
+const save = () => write(slot(me()), S), saveWho = () => write(WHO, P);
+function become(i) { save(); P.now = i; saveWho(); load(read(slot(me()))); save(); }
+// Score: every star is 100 points, every Nap Club puzzle is 50.
+const sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0), points = o => o ? (sum(o.stars) + sum(o.daily)) * 100 + (o.napw || 0) * 50 : 0;
+const cpu = (name, pts, base, fur, dark, belly) => ({ name, pts, cpu: 1, cat: { ...CAT[base], fur, dark, belly } });
+const RIVALS = [cpu('Tater', 200, 'dumpling', '#e6c48f', '#bf9558', '#fbeed2'), cpu('Boots', 600, 'wobbles', '#6d7f9c', '#4c5b76', '#ffffff'), cpu('Sprinkles', 1200, 'mochi', '#ffe3ee', '#f58fb8', '#ffffff'), cpu('Gravy', 2100, 'meatball', '#a9745a', '#7d4f3a', '#dcb39c'), cpu('Miso', 3300, 'waffles', '#e9b872', '#b98237', '#fff0d2'), cpu('Zoomer', 4800, 'disco', '#8ed3c7', '#4fa598', '#e4f7f3'), cpu('Pretzel', 6600, 'pancake', '#c58b4e', '#8f5d2b', '#f0d5b0'), cpu('Sushi', 8700, 'flop', '#f2a08c', '#cc6f5b', '#ffe8e1'), cpu('Marshmallow', 11100, 'nimbus', '#fff1f4', '#efc3ce', '#ffffff'), cpu('Queen Nugget', 14000, 'butterball', '#ffd873', '#d9a432', '#fff6d6')];
+function ranking(mine = points(S)) {
+  return [...RIVALS, ...P.list.map((p, i) => ({ name: p.name || 'You', cat: p.cat, me: i === P.now, pts: i === P.now ? mine : points(read(slot(p))) }))].sort((a, b) => b.pts - a.pts || (b.me ? 1 : 0) - (a.me ? 1 : 0));
+}
+const rankOf = mine => ranking(mine).findIndex(x => x.me) + 1, ahead = mine => { const a = ranking(mine), i = a.findIndex(x => x.me); return a[i - 1]; };
 const doneCount = () => { let i = 0; while (S.stars[i]) i++; return i; };
 const owned = () => CATS.filter(c => c.at === 0 || S.met.includes(c.id));
 const buzz = p => { if (S.set.buzz && navigator.vibrate) try { navigator.vibrate(p); } catch {} };
@@ -130,7 +148,27 @@ function settings() {
   const R = [['mus', 'Music'], ['snd', 'Squishes and meows'], ['auto', 'Auto X: cross out blocked tiles for me'], ['pat', 'Rug patterns: easier to tell colours apart'], ['buzz', 'Buzz on touch (Android)']];
   modal(`<h2>Settings</h2>${R.map(([k, t]) => `<button class="row ${S.set[k] ? 'on' : ''}" data-a="t" data-k="${k}" role="switch" aria-checked="${S.set[k]}"><span>${t}</span><span class="tog"></span></button>`).join('')}<p class="left" style="font-size:15px">Your progress is kept on this device.</p><button class="big moon" data-a="x">Done</button><button data-a="r" style="min-height:44px;font-weight:600;color:#a33">Start the whole game again</button>`, {
     x: shut, t: b => { const k = b.dataset.k; S.set[k] = !S.set[k]; save(); b.classList.toggle('on'); b.setAttribute('aria-checked', S.set[k]); document.body.classList.toggle('pats', S.set.pat); Sound.tap(); },
-    r: () => modal(`<div class="face">${catSVG('bean')}</div><h2>Start over?</h2><p>This clears every star, cat and piece of furniture.</p><button class="big moon" data-a="n">Keep my cats</button><button class="big quiet" data-a="y">Start over</button>`, { n: shut, y: () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); } }) });
+    r: () => modal(`<div class="face">${catSVG('bean')}</div><h2>Start over?</h2><p>This clears every star, cat and piece of furniture for ${esc(me().name || 'you')}. Other players keep theirs.</p><button class="big moon" data-a="n">Keep my cats</button><button class="big quiet" data-a="y">Start over</button>`, { n: shut, y: () => { load(null); save(); go('home'); } }) });
+}
+const face = c => catSVG(c);
+function players() {
+  modal(`<h2>Who's playing?</h2><div class="who2">${P.list.map((p, i) => `<button data-a="p" data-i="${i}" class="${i === P.now ? 'on' : ''}"><span>${face(p.cat)}</span><b>${esc(p.name || 'You')}</b><small>${points(i === P.now ? S : read(slot(p))).toLocaleString()} points</small></button>`).join('')}${P.list.length < 8 ? `<button data-a="new" class="add"><span>${stroke('M16 6V26M6 16H26')}</span><b>New player</b><small>Own save spot</small></button>` : ''}</div><button data-a="edit" class="plain">Change my name or cat</button>`, {
+    p: b => { const i = +b.dataset.i; if (i !== P.now) become(i); Sound.meow(voice(me().cat)); if (!me().name) return naming(i, true); go('home'); const e = $('#me'); if (e) { const [x, y] = mid(e); shout(`Hi, ${me().name}!`, x + 40, y + 60, 28); burst(x, y, 'star', 8); } },
+    new: () => naming(P.list.length), edit: () => naming(P.now) });
+}
+function naming(i, first) {
+  const old = P.list[i], isNew = !old || !old.name, cats = (old && i === P.now ? owned() : CATS.filter(c => !c.at)).map(c => c.id); let cat = old ? old.cat : cats[P.list.length % cats.length];
+  modal(`<h2>${isNew ? 'What should we call you?' : 'Change your look'}</h2><div class="face" id="nf">${face(cat)}</div><input id="nm" maxlength="12" placeholder="Your nickname" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Your nickname" value="${esc(old ? old.name : '')}"><p id="ne" role="alert"></p><p style="font-weight:600">Pick your cat</p><div class="picks">${cats.map(c => `<button data-a="c" data-c="${c}" class="${c === cat ? 'on' : ''}" aria-label="${CAT[c].name}">${face(c)}</button>`).join('')}</div><button class="big" data-a="ok">${isNew ? 'Let\'s play!' : 'Save'}</button>${first ? '' : '<button data-a="x" class="plain">Never mind</button>'}${!isNew && P.list.length > 1 ? '<button data-a="rm" class="plain" style="color:#a33">Remove this player</button>' : ''}<p style="font-size:14px">Names stay on this device.</p>`, {
+    x: () => shut(),
+    c: b => { cat = b.dataset.c; $$('.picks button').forEach(x => x.classList.toggle('on', x === b)); $('#nf').innerHTML = face(cat); const f = $('#nf'); f.classList.remove('poke'); void f.offsetWidth; f.classList.add('poke'); Sound.meow(voice(cat)); },
+    rm: () => modal(`<div class="face">${face(old.cat)}</div><h2>Remove ${esc(old.name)}?</h2><p>All their stars and cats go too.</p><button class="big moon" data-a="n">Keep ${esc(old.name)}</button><button class="big quiet" data-a="y">Remove</button>`, { n: shut, y: () => { const k = slot(old); P.list.splice(i, 1); P.now = 0; saveWho(); load(read(slot(me()))); if (k !== KEY) write(k, null); else write(KEY, null); go('home'); players(); } }),
+    ok: () => {
+      const n = $('#nm').value.trim().replace(/\s+/g, ' ').slice(0, 12), bad = !n ? 'Type a nickname first.' : [...P.list.filter((_, j) => j !== i), ...RIVALS].some(x => x.name.toLowerCase() === n.toLowerCase()) ? 'Somebody already has that name.' : '';
+      if (bad) { $('#ne').textContent = bad; $('#nm').focus(); return Sound.unpaw(); }
+      if (old) { old.name = n; old.cat = cat; saveWho(); } else { P.list.push({ id: Date.now().toString(36), name: n, cat }); become(P.list.length - 1); }
+      Sound.yay(5); Sound.meow(voice(cat), .2); go('home'); shout(`Hi, ${n}!`, innerWidth / 2, innerHeight * .4, 38); rain(40);
+    } });
+  $('#nm').onkeydown = e => { if (e.key === 'Enter') $('[data-a=ok]').click(); };
 }
 const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayNo = k => { const [y, m, d] = k.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
@@ -142,11 +180,11 @@ const VIEW = {
     const st = [...Array(34)].map((_, i) => `<circle class="${i % 5 ? '' : 'tw'}" cx="${i * 97 % 400}" cy="${i * 61 % 420}" r="${1 + i % 3 * .5}" fill="#fff5df" opacity=".7"/>`).join('');
     app.innerHTML = `<section class="page home"><svg class="sky" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${st}<path d="M0 470L40 440L70 470V430H110V480L150 445L190 480V420L225 395L260 420V470H300V435L340 405L400 450V700H0Z" fill="#174a50"/><g fill="#ffd97a" opacity=".85"><rect x="82" y="448" width="11" height="15" rx="2"/><rect x="218" y="425" width="12" height="16" rx="2"/><rect x="335" y="440" width="12" height="16" rx="2"/></g></svg>
             <header><h1>Chonkdoku</h1><p>${all ? 'Case closed. The moon is a cat.' : 'Who took a bite out of the moon?'}</p></header>
-      <div class="top"><button class="gear" aria-label="Settings">${ICO.gear}</button><div class="orb">${moon(d / 50)}</div></div>
+      <div class="top"><button class="chipme" id="me" aria-label="Change player"><span>${face(me().cat)}</span>${esc(me().name || 'You')}</button><button class="gear" aria-label="Settings">${ICO.gear}</button><div class="orb">${moon(d / 50)}</div></div>
       <div class="roof"><svg class="tiles" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14Q200 -8 400 14V60H0Z" fill="#7c3f4c"/><path d="M0 14Q200 -8 400 14" fill="none" stroke="#b9606a" stroke-width="6"/></svg>${pals.map((id, i) => `<div class="r" data-p="${id}" style="left:${[8, 38, 68][i]}%">${catSVG(id)}</div>`).join('')}</div>
       <div class="act"><button class="big" id="play">${all ? 'Nap Club' : d ? 'Keep going' : 'Play'}<small>${all ? 'Endless new puzzles' : `${CH[L / 10 | 0].name}, level ${L % 10 + 1}`}</small></button>
-      <div class="two"><button class="big moon" id="day">Daily${S.daily[td] ? ' done' : ''}</button><button class="big quiet" data-go="room">Room ${treats(S.treats)}</button></div></div></section>`;
-    $('.gear').onclick = settings; $('#play').onclick = () => all ? go('daily') : enter(L); $('#day').onclick = () => go('daily');
+      <div class="two"><button class="big moon" id="day">Daily${S.daily[td] ? ' done' : ''}</button><button class="big quiet" data-go="scores">Top Cats <span class="rk">#${rankOf()}</span></button></div></div></section>`;
+    $('.gear').onclick = settings; $('#me').onclick = players; $('#play').onclick = () => all ? go('daily') : enter(L); $('#day').onclick = () => go('daily');
     $$('.r').forEach(e => e.onpointerdown = () => poke(e, e.dataset.p));
     const t = setInterval(() => { const e = pick($$('.r')); if (e) { e.classList.remove('k', 'idle'); void e.offsetWidth; e.classList.add('k', 'idle'); e.style.inset = ''; } }, 2600); stop = () => clearInterval(t);
   },
@@ -186,6 +224,21 @@ const VIEW = {
     ${T.map(t => d >= t.at ? `<div class="trick"><h2>${t.name}</h2><p>${t.text}</p>${mini(t.m)}<p>${t.sud}</p></div>` : `<div class="trick no"><h2>A secret trick</h2><p>Professor Pudge will teach it in ${CH[t.at / 10 | 0].name}, level ${t.at % 10 + 1}.</p></div>`).join('')}</section>`;
   },
   room() { roomView(); },
+  scores() {
+    const now = points(S), was = Math.min(S.shown || 0, now), order = m => ranking(m), key = x => x.cpu ? x.name : 'p' + x.name, A = order(was), B = order(now), next = ahead(now), rk = m => m.findIndex(x => x.me);
+    const row = (x, i) => `<div class="rw ${x.me ? 'me' : ''}" data-k="${esc(key(x))}" style="--i:${i}"><b class="no">${i + 1}</b><span class="av">${face(x.cat)}</span><span class="nm">${esc(x.name)}${x.cpu ? '<small>Computer</small>' : x.me ? '<small>You</small>' : '<small>Player</small>'}</span><b class="pt">${x.pts.toLocaleString()}</b></div>`;
+    const below = B[rk(B) + 1], from = below ? below.pts : 0, pct = next ? Math.max(4, Math.min(100, (now - from) / (next.pts - from) * 100)) : 100;
+    app.innerHTML = `<section class="page scores"><div class="crown"><div class="big1 ${next ? '' : 'top1'}" id="mine">${face(me().cat)}</div><div><h1>You're <span id="rk">#${rk(A) + 1}</span></h1><p>${next ? `${(next.pts - now).toLocaleString()} more points to catch ${esc(next.name)}` : 'Top cat in the whole town!'}</p><div class="bar2"><i style="width:${pct}%"></i></div></div></div>
+      <p class="how">${star(1)} Every star is 100 points. Nap Club puzzles are 50.</p><div class="rows" style="height:${A.length * 66}px">${A.map(row).join('')}</div><button class="big moon" id="sw" style="margin-top:18px">Switch or add a player</button></section>`;
+    $('#sw').onclick = players; $('#mine').onpointerdown = () => { const e = $('#mine'); poke(e, me().cat); };
+    const mine = $('.rw.me'); mine.scrollIntoView({ block: 'center' }); S.shown = now; save();
+    const t = later(() => { // glide up the board to the new place
+      const up = rk(A) - rk(B);
+      B.forEach((x, i) => { const e = $$('.rw').find(e => e.dataset.k === key(x)); e.style.setProperty('--i', i); $('.no', e).textContent = i + 1; e.classList.toggle('m1', !i); e.classList.toggle('m2', i === 1); e.classList.toggle('m3', i === 2); });
+      $('#rk').textContent = '#' + (rk(B) + 1); $('.pt', mine).textContent = now.toLocaleString();
+      if (up > 0) { mine.classList.add('climb'); for (let i = 0; i < Math.min(up, 6); i++) later(() => Sound.coin(i), i * 130); later(() => { if (!mine.isConnected) return; mine.scrollIntoView({ block: 'center', behavior: 'smooth' }); const [x, y] = mid(mine); shout(`Up ${up}!`, x, y - 30, 32); burst(x, y, 'star', 14); Sound.yay(5); }, 900); }
+    }, 650); stop = () => clearTimeout(t);
+  },
   play(key) { play(key); },
 };
 const voice = id => .7 + (CATS.findIndex(c => c.id === id) * 37 % 10) / 12;
@@ -388,11 +441,12 @@ function play(key, before) {
   }
   const leave = () => go(lv >= 0 ? 'levels' : 'daily');
   function win() {
+    const wasPts = points(S), wasBoard = ranking(wasPts);
     over_ = true; delete S.cur[key];
     const st = 1 + (hearts === 3) + !asked; let earn = 2, bonus = '';
     if (lv >= 0) { const b = S.stars[lv] || 0; if (!b) earn = 5 + st * 5; else if (st > b) earn = (st - b) * 5; S.stars[lv] = Math.max(b, st); }
     else if (key[0] === 'd') { const k = key.slice(1); if (!S.daily[k]) { earn = 15; S.daily[k] = st; if (Object.keys(S.daily).length % 7 === 0) { earn += 30; bonus = 'Seven paw stamps! 30 extra treats.'; } } }
-    else earn = 5;
+    else { earn = 5; S.napw++; }
     S.treats += earn;
     const c = lv >= 0 && CATS.find(c => c.at === lv + 1 && !S.met.includes(c.id)); if (c) { S.met.push(c.id); if (S.room.length < 5) S.room.push(c.id); }
     const end = lv >= 0 && lv % 10 === 9 && !S.seen['b' + ch]; save();
@@ -402,9 +456,21 @@ function play(key, before) {
       const [x, y] = mid(board); burst(x, y, 'conf', 40); rain(st === 3 ? 90 : 45); shout(st === 3 ? 'Purrfect!' : 'You did it!', x, y - board.offsetHeight * .1, 46);
       if (st === 3) [500, 950, 1400].forEach((t, i) => later(() => { if (!board.isConnected) return; const b = board.getBoundingClientRect(); burst(b.left + b.width * [.2, .8, .5][i], b.top + b.height * [.3, .25, .6][i], 'star', 14); Sound.swish(); }, t)); }, 900);
     later(() => { if (screen !== 'play' || !board.isConnected) return;
-      modal(`<h2>${st === 3 ? pick(['Purrfect!', 'Flawless floof!', 'Top cat!']) : pick(['Cosy!', 'All seated!', 'Nicely napped!'])}</h2>${stars(st)}<p>${st === 3 ? 'No mistakes, no big hints.' : hearts < 3 ? 'Keep all three hearts for another star.' : 'Solve it without "Show me" for another star.'}</p><p class="treat" style="justify-content:center;font-size:21px">${fish}+${earn}</p>${bonus ? `<p>${bonus}</p>` : ''}<button class="big" data-a="n">${c ? 'What\'s that noise?' : end ? 'What happens next?' : lv >= 0 && lv < 49 ? 'Next level' : key[0] === 'n' ? 'Another one' : 'Done'}</button>${st < 3 ? '<button class="big quiet" data-a="r">Play it again</button>' : ''}`, { r: () => chain(() => play(key)), n: () => chain(next) });
-      [0, 1, 2].slice(0, st).forEach(i => later(() => { Sound.stamp(i); buzz(25); const e = $$('.card .stars svg')[i]; if (e) burst(...mid(e), 'star', 5); }, 330 + i * 260)); }, 3100);
-    const next = () => { if (lv >= 49) return go('home'); if (lv >= 0) return enter(lv + 1); if (key[0] === 'n') return play(`n${n}.${++S.nap}.${Math.random() * 1e9 | 0}`); go('daily'); };
+      const pts = points(S), got = pts - wasPts, beat = RIVALS.concat(wasBoard.filter(x => !x.me && !x.cpu)).filter(x => x.pts > wasPts && x.pts <= pts).pop(), up = ahead(pts), star1 = [...new Set([...cats].map(c => who(p.reg[c])))], hero = pick(star1), m3 = st === 3, nm = esc(me().name || 'detective');
+      const talk = m3 ? pick([`Not one mistake, ${nm}! How do you do it?`, `Three stars! I'm telling everybody, ${nm}.`, `${nm}, that was beautiful. I may cry.`, `Is there anything you can't solve, ${nm}?`]) : hearts === 3 ? pick([`Not one mistake, ${nm}! Try it without "Show me" for one more star.`, `So careful, ${nm}! Skip "Show me" next time and you get all three.`]) : !asked ? pick([`You worked it all out yourself, ${nm}! Keep all three hearts for one more star.`, `No help needed! Watch those hearts and you'll get all three stars.`]) : pick([`You didn't give up, ${nm}. That's the best trick of all.`, `Tricky one! Every puzzle makes you sharper, ${nm}.`]);
+      over.innerHTML = `<div class="won" role="dialog" aria-modal="true" style="--bg:${bg}"><div class="rayw"><div class="rays"></div></div><h2>${m3 ? pick(['Purrfect!', 'Flawless floof!', 'Top cat!']) : pick(['You did it!', 'All seated!', 'Nicely napped!'])}</h2>${stars(st)}
+        <div class="show"><div class="hero ${pick(['bop', 'twirl', 'flip', 'wiggle'])}">${catSVG(hero)}</div>${star1.filter(x => x !== hero).slice(0, 2).map((x, i) => `<div class="side s${i}">${catSVG(x)}</div>`).join('')}</div>
+        <div class="talk2"><b>${CAT[hero].name}</b>${talk}</div>
+        <div class="tally"><span class="pts">${star(1)}<b id="cnt">${wasPts.toLocaleString()}</b> points</span><span class="treat">${fish}+${earn}</span></div>
+        <p class="rank">${bonus || (beat ? `You passed ${esc(beat.name)}! You're number ${rankOf(pts)}.` : !got ? 'Beat your best stars to score more points.' : up ? `${(up.pts - pts).toLocaleString()} more to catch ${esc(up.name)}` : 'You\'re number 1!')}</p>
+        <button class="big" data-a="n">${c ? 'What\'s that noise?' : end ? 'What happens next?' : lv >= 0 && lv < 49 ? 'Next level' : key[0] === 'n' ? 'Another one' : 'Done'}</button><div class="two2"><button data-a="r" class="plain">Play again</button><button data-a="s" class="plain">See Top Cats</button></div></div>`;
+      const acts = { r: () => chain(() => play(key)), n: () => chain(next), s: () => chain(() => go('scores')) }; let gone = false;
+      over.onclick = e => { const b = e.target.closest('[data-a]'); if (b && !gone) { gone = true; acts[b.dataset.a](); return; } const h = e.target.closest('.hero'); if (h) { Sound.meow(voice(hero)); burst(...mid(h), 'heart', 5); } };
+      Sound.sweep(); Sound.meow(voice(hero), .5); $('[data-a=n]').focus({ preventScroll: true });
+      if (got) later(() => { const t0 = performance.now(); let k = 0; const run = t => { const e = $('#cnt'); if (!e) return; const f = Math.min(1, Math.max(0, (t - t0) / 800)); e.textContent = Math.round(wasPts + got * f).toLocaleString(); if (f * 8 > k) Sound.coin(k++); if (f < 1) requestAnimationFrame(run); }; requestAnimationFrame(run); }, 1500);
+      if (beat) later(() => { const e = $('.won .rank'); if (!e) return; e.classList.add('yes'); burst(...mid(e), 'star', 12); Sound.yay(5); }, 2400);
+      [0, 1, 2].slice(0, st).forEach(i => later(() => { const e = $$('.won .stars svg')[i]; if (!e) return; Sound.stamp(i); buzz(25); burst(...mid(e), 'star', 6); }, 330 + i * 260)); }, 2700);
+    const next = () => { if (lv >= 49) return go('home'); if (lv >= 0) { const m = lv + 1, k = m / 10 | 0; return roll(m % 10 || S.seen['a' + k] ? `Level ${m % 10 + 1}` : CH[k].name, m % 10 || S.seen['a' + k] ? CH[k].name : 'A new place!', CH[k].bg, pick(pool), () => enter(m)); } if (key[0] === 'n') return play(`n${n}.${++S.nap}.${Math.random() * 1e9 | 0}`); go('daily'); };
     const chain = then => { const b = () => end ? story(CH[ch].b, CH[ch].bg, (lv + 1) / 50, () => { S.seen['b' + ch] = 1; save(); then(); }) : then(); c ? gift(c, b) : b(); };
   }
 
@@ -462,6 +528,12 @@ function play(key, before) {
   if (lesson && !S.seen['T' + lv]) modal(`<h2>${lesson.name}</h2>${mini(lesson.m)}<p class="left">${lesson.text}</p><p class="sud">${lesson.sud}</p><button class="big" data-a="x">Let me try</button>`, { x: () => { S.seen['T' + lv] = 1; save(); shut(); } });
 }
 
+// a fat cat rolls across and drags the next level in behind it
+function roll(big, small, bg, id, then) {
+  const e = document.createElement('div'); e.className = 'wipe'; e.innerHTML = `<div class="pan" style="background:${bg}"><h2>${big}</h2><p>${small}</p></div><div class="ball">${catSVG(id)}</div>`; document.body.append(e);
+  Sound.sweep(); later(() => Sound.stamp(1), 480); later(() => { shut(); then(); }, 620); later(() => { e.classList.add('out'); Sound.sweep(); }, 1250); later(() => e.remove(), 1850);
+}
+
 function gift(c, then) {
   let n = 0; const luna = c.id === 'luna';
   const box = `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M16 48H104V108H16Z" fill="#d9a566" stroke="#3a2434" stroke-width="3" stroke-linejoin="round"/><path d="M50 48H70V108H50Z" fill="#ff7b6b"/><path d="M10 34H110V52H10Z" fill="#e9bd84" stroke="#3a2434" stroke-width="3" stroke-linejoin="round"/><path d="M50 34H70V52H50Z" fill="#ff7b6b"/><path d="M60 34C40 34 34 14 46 14C56 14 60 34 60 34C60 34 64 14 74 14C86 14 80 34 60 34Z" fill="#ff7b6b" stroke="#3a2434" stroke-width="3"/><circle cx="34" cy="78" r="5" fill="#3a2434"/><circle cx="87" cy="78" r="5" fill="#3a2434"/></svg>`;
@@ -475,7 +547,10 @@ function gift(c, then) {
 window.addEventListener('pagehide', save);
 // a republished page reloads: carry progress over even if the browser kept none
 const hot = window.claude && window.claude.hot;
-const boot = d => { if (d && d.S && !localStorageOK()) load(d.S); go('home'); };
-function localStorageOK() { try { return !!localStorage.getItem(KEY); } catch { return false; } }
-if (hot && hot.snapshot) hot.snapshot(() => ({ S }));
+function boot(d) {
+  if (d && d.S && !read(slot(me()))) { load(d.S); if (d.P) P = d.P; }
+  go('home');
+  if (!me().name) naming(P.now, true); else if (P.list.length > 1 && !(d && d.S)) players();
+}
+if (hot && hot.snapshot) hot.snapshot(() => ({ S, P }));
 hot && hot.ready ? hot.ready(boot) : boot(hot && hot.data);

@@ -11,12 +11,11 @@ const dbl=async c=>{const[x,y]=await at(c);await pg.mouse.click(x,y);await pg.mo
 const swipe=async(a,c)=>{const[x,y]=await at(a),[u,v]=await at(c);await pg.mouse.move(x,y);await pg.mouse.down();await pg.mouse.move(u,v,{steps:3});await pg.mouse.up()};
 const st=o=>pg.evaluate(o=>{Object.assign(S,o);save()},o);
 const solve=async(l,snap)=>{const sol=await pg.evaluate(l=>{const p=Engine.open(LEVELS[l]);return p.sol.map((c,r)=>r*p.n+c).filter(c=>!p.giv.includes(c))},l);for(const c of sol){await dbl(c);await w(420)}if(snap){await w(1100);await shot(snap)}await w(snap?2600:3400)};
-await pg.goto(url);await w(700);await shot('01-home');
+await pg.goto(url);await w(500);if(await pg.locator('#nm').count()){await shot('00-name');await pg.fill('#nm','Tester');await pg.click('[data-a=ok]');await w(1300)}await w(700);await shot('01-home');
 if(process.argv[3]!=='b'){await pg.click('#play');await w(500);await shot('02-story');for(let i=0;i<4;i++){await pg.click('.story');await w(150)}
 await w(500);await shot('03-level1');
-await solve(0,'04-wave');await shot('05-win');console.log('level1 stars',await pg.evaluate(()=>S.stars[0]));
-await pg.click('[data-a=n]');await w(300);
-await pg.click('[data-a=x]');await solve(1,'06-wave');await shot('07-win2');await pg.click('[data-a=n]');await w(400);await shot('08-gift');for(let i=0;i<3;i++){await pg.click('.gift');await w(300)}await w(700);await shot('09-bean');await pg.click('[data-a=x]');await w(300);
+await solve(0,'04-wave');await w(1500);await shot('05-win');console.log('level1 stars',await pg.evaluate(()=>S.stars[0]));
+await pg.click('[data-a=n]');await w(850);await shot('05b-roll');await w(1200);await pg.click('[data-a=x]');await solve(1,'06-wave');await w(1500);await shot('07-win2');await pg.click('[data-a=n]');await w(400);await shot('08-gift');for(let i=0;i<3;i++){await pg.click('.gift');await w(300)}await w(700);await shot('09-bean');await pg.click('[data-a=x]');await w(2100);
 // mistakes: three wrong cats
 const p2=await pg.evaluate(()=>{const p=Engine.open(LEVELS[2]);return{n:p.n,sol:p.sol.map((c,r)=>r*p.n+c)}});await dbl(p2.sol[0]);await w(900);
 let wr=[...Array(p2.n**2).keys()].filter(c=>!p2.sol.includes(c)).slice(-3);for(const [i,c] of wr.entries()){await dbl(c);await w(500);if(!i)await shot('10-wrong');await w(1100)}await w(1000);await shot('11-nap');

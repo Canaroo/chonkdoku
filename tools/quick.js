@@ -1,5 +1,5 @@
 const {chromium,devices}=require('playwright'),out=process.argv[2];(async()=>{const b=await chromium.launch(),errs=[];
-const job=async(n,o)=>{const c=await b.newContext(o),p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+require('path').join(__dirname,'../site/index.html'));await p.evaluate(()=>{for(let i=0;i<41;i++)S.stars[i]=3;S.room=['dumpling','biscuit','mochi'];S.met=CATS.slice(5,18).map(c=>c.id)});
+const job=async(n,o)=>{const c=await b.newContext(o),p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+require('path').join(__dirname,'../site/index.html'));await p.evaluate(()=>{P.list[0].name='Tester';shut();for(let i=0;i<41;i++)S.stars[i]=3;S.room=['dumpling','biscuit','mochi'];S.met=CATS.slice(5,18).map(c=>c.id)});
 const s=async(k,f)=>{await p.evaluate(f);await p.waitForTimeout(450);await p.screenshot({path:`${out}/q-${n}-${k}.png`})};
 await s('1home','go("home")');await s('2lesson','play("l1")');await s('3lesson','play("l6")');await s('4lesson','play("l14")');
 await p.evaluate('S.seen.T14=1;S.set.auto=true;play("l46")');let worst=0;

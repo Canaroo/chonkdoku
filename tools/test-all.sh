@@ -11,4 +11,5 @@ node tools/shots.js "$1" b &
 node tools/touch.js "$1" &
 node tools/quick.js "$1" &
 node tools/nap-check.js &
+node tools/players.js "$1" &
 wait
