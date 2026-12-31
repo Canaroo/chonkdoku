@@ -146,11 +146,71 @@ function story(list, bg, p, then) {
 }
 function settings() {
   const R = [['mus', 'Music'], ['snd', 'Squishes and meows'], ['auto', 'Auto X: cross out blocked tiles for me'], ['pat', 'Rug patterns: easier to tell colours apart'], ['buzz', 'Buzz on touch (Android)']];
-  modal(`<h2>Settings</h2>${R.map(([k, t]) => `<button class="row ${S.set[k] ? 'on' : ''}" data-a="t" data-k="${k}" role="switch" aria-checked="${S.set[k]}"><span>${t}</span><span class="tog"></span></button>`).join('')}<p class="left" style="font-size:15px">Your progress is kept on this device.</p><button class="big moon" data-a="x">Done</button><button data-a="r" style="min-height:44px;font-weight:600;color:#a33">Start the whole game again</button>`, {
-    x: shut, t: b => { const k = b.dataset.k; S.set[k] = !S.set[k]; save(); b.classList.toggle('on'); b.setAttribute('aria-checked', S.set[k]); document.body.classList.toggle('pats', S.set.pat); Sound.tap(); },
+  modal(`<h2>Settings</h2>${R.map(([k, t]) => `<button class="row ${S.set[k] ? 'on' : ''}" data-a="t" data-k="${k}" role="switch" aria-checked="${S.set[k]}"><span>${t}</span><span class="tog"></span></button>`).join('')}<button class="big quiet" data-a="b">Back up my game</button><p style="font-size:15px">Your game saves by itself on this device. A backup lets you move it or get it back.</p><button class="big moon" data-a="x">Done</button><button data-a="r" style="min-height:44px;font-weight:600;color:#a33">Start the whole game again</button>`, {
+    x: shut, b: backup, t: b => { const k = b.dataset.k; S.set[k] = !S.set[k]; save(); b.classList.toggle('on'); b.setAttribute('aria-checked', S.set[k]); document.body.classList.toggle('pats', S.set.pat); Sound.tap(); },
     r: () => modal(`<div class="face">${catSVG('bean')}</div><h2>Start over?</h2><p>This clears every star, cat and piece of furniture for ${esc(me().name || 'you')}. Other players keep theirs.</p><button class="big moon" data-a="n">Keep my cats</button><button class="big quiet" data-a="y">Start over</button>`, { n: shut, y: () => { load(null); save(); go('home'); } }) });
 }
 const face = c => catSVG(c);
+
+// ---------- backup codes: one player's whole game as plain letters and digits, so any app can carry it ----------
+const DAY = 864e5, SETS = ['snd', 'mus', 'auto', 'pat', 'buzz'], check = t => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 2176782336; return h.toString(36).padStart(6, '0'); };
+function makeCode() {
+  const days = Object.keys(S.daily).sort(), t0 = Date.parse(days[0]), d = []; days.forEach(k => { d[Math.round((Date.parse(k) - t0) / DAY)] = S.daily[k]; });
+  const cur = {}; for (const k in S.cur) if (k[0] === 'l') { const c = S.cur[k]; cur[k.slice(1)] = [c.cats, c.marks, c.hearts, +!!c.asked]; }
+  const o = { n: me().name, c: me().cat, s: [...Array(50)].map((_, i) => S.stars[i] || 0).join(''), t: S.treats, i: S.items, e: Object.keys(S.seen), d: days.length ? [days[0], Array.from(d, x => x || 0).join('')] : 0, r: S.room, m: S.met, x: cur, p: S.nap, w: S.napw, o: SETS.map(k => +!!S.set[k]).join('') };
+  let hex = '1'; for (const b of new TextEncoder().encode(JSON.stringify(o))) hex += b.toString(16).padStart(2, '0');
+  const body = BigInt('0x' + hex).toString(36); return ('chonk1' + body + check(body)).toUpperCase();
+}
+// Returns { name, cat, save }, or null. A code can come from anywhere, so every value is checked and nothing unknown gets through.
+function readCode(text) {
+  for (const t of [text, text.replace(/\s+/g, '')]) for (const m of t.toLowerCase().matchAll(/chonk1([0-9a-z]{7,20000})/g)) try {
+    const body = m[1].slice(0, -6); if (check(body) !== m[1].slice(-6)) continue;
+    let n = 0n; for (let i = 0; i < body.length; i += 10) { const q = body.slice(i, i + 10); n = n * 36n ** BigInt(q.length) + BigInt(parseInt(q, 36)); }
+    const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(n.toString(16).slice(1).match(/../g), h => parseInt(h, 16))));
+    const num = (v, max) => Number.isInteger(v) && v >= 0 ? Math.min(v, max) : 0, only = (a, ok) => [...new Set(Array.isArray(a) ? a : [])].filter(x => typeof x === 'string' && ok(x)), cat = x => Object.hasOwn(CAT, x), z = fresh();
+    if (/^[0-3]{50}$/.test(o.s)) [...o.s].forEach((c, i) => { if (/[1-3]/.test(c)) z.stars[i] = +c; });
+    if (Array.isArray(o.d) && /^\d{4}-\d\d-\d\d$/.test(o.d[0]) && /^[0-3]{1,9999}$/.test(o.d[1])) [...o.d[1]].forEach((c, i) => { if (/[1-3]/.test(c)) z.daily[new Date(Date.parse(o.d[0]) + i * DAY).toISOString().slice(0, 10)] = +c; });
+    z.treats = num(o.t, 1e6); z.nap = num(o.p, 1e6); z.napw = num(o.w, 1e6);
+    z.items = only(o.i, x => Object.hasOwn(ITEM, x)); z.met = only(o.m, cat); z.room = only(o.r, cat).slice(0, 5);
+    only(o.e, x => /^([ab]\d|T\d{1,2})$/.test(x)).forEach(k => { z.seen[k] = 1; });
+    SETS.forEach((k, i) => { z.set[k] = String(o.o)[i] === '1'; });
+    for (const [k, v] of Object.entries(o.x || {})) if (/^\d{1,2}$/.test(k) && k < 50 && Array.isArray(v)) {
+      const p = Engine.open(LEVELS[k]), sol = p.sol.map((c, r) => r * p.n + c), cells = (a, ok) => [...new Set(a)].filter(c => Number.isInteger(c) && c >= 0 && c < p.n * p.n && ok(c)), cats = cells([...p.giv, ...v[0]], c => sol.includes(c));
+      if (cats.length < p.n && v[2] > 0) z.cur['l' + k] = { cats, marks: cells(v[1], c => !cats.includes(c)), hearts: num(v[2], 3), asked: !!v[3] };
+    }
+    z.shown = points(z); const name = String(o.n || '').trim().slice(0, 12); if (!name) continue;
+    return { name, cat: cat(o.c) ? o.c : 'biscuit', save: z };
+  } catch {}
+  return null;
+}
+function backup() {
+  if (!me().name) return naming(P.now, true);
+  const code = makeCode(), nm = esc(me().name);
+  modal(`<div class="face" style="width:92px;height:92px">${face(me().cat)}</div><h2>${nm}'s backup</h2><p>This code holds ${nm}'s whole game. Keep it in Notes, or send it to your other device.</p><textarea class="code" id="cd" readonly rows="3" aria-label="Backup code">${code}</textarea><button class="big" data-a="c">Copy code</button>${navigator.share ? '<button class="big moon" data-a="s">Send it</button>' : ''}<p style="font-size:15px">It's a snapshot of right now, so make a new one after you play more.</p><button class="plain" data-a="r">I have a code to use</button><button class="plain" data-a="x">Done</button>`, {
+    x: shut, r: () => restore(backup),
+    s: () => navigator.share({ text: `Chonkdoku backup for ${me().name}:\n${code}` }).catch(() => {}),
+    c: async b => {
+      const e = $('#cd'); let ok = false; try { await navigator.clipboard.writeText(code); ok = true; } catch { e.focus(); e.setSelectionRange(0, code.length); try { ok = document.execCommand('copy'); } catch {} }
+      if (!b.isConnected) return; b.textContent = ok ? 'Copied!' : 'Hold the code to copy it'; if (ok) { Sound.yay(3); burst(...mid(b), 'star', 8); } later(() => { b.textContent = 'Copy code'; }, 2200);
+    } });
+}
+function restore(back) {
+  modal(`<h2>Use a backup code</h2><p>Paste the whole code here. It starts with CHONK1.</p><textarea class="code" id="cd" rows="5" placeholder="CHONK1..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Backup code"></textarea><p id="ne" role="alert"></p><button class="big" data-a="ok">Find my game</button><button class="plain" data-a="x">Go back</button>`, {
+    x: back, ok: () => {
+      const err = t => { $('#ne').textContent = t; Sound.unpaw(); }, text = $('#cd').value; if (!text.trim()) return err('Paste your code first.');
+      const g = readCode(text); if (!g) return err("That code doesn't look right. Copy the whole thing and try again.");
+      let i = P.list.findIndex(p => p.name.toLowerCase() === g.name.toLowerCase()); const same = i >= 0, nm = esc(g.name), pts = points(g.save).toLocaleString();
+      if (!same) i = !me().name && !points(S) && !Object.keys(S.cur).length ? P.now : P.list.length;
+      if (i > 7) return err('This device already has 8 players. Remove one first.');
+      const here = same ? points(i === P.now ? S : read(slot(P.list[i]))).toLocaleString() : 0;
+      modal(`<div class="face poke">${face(g.cat)}</div><h2>${same ? `Replace ${nm}'s game?` : `Found ${nm}!`}</h2>${same ? `<p><b>Backup:</b> ${pts} points<br><b>On this device:</b> ${here} points</p><p>The backup takes the place of the game here.</p>` : `<p>${pts} points and ${g.save.met.length + CATS.filter(c => !c.at).length} cats.</p>`}<button class="big" data-a="y">${same ? 'Use the backup' : 'Bring it in'}</button><button class="big quiet" data-a="n">${same ? "Keep what's here" : 'Not now'}</button>`, {
+        n: back, y: () => {
+          save(); if (!P.list[i]) P.list.push({ id: Date.now().toString(36) });
+          Object.assign(P.list[i], { name: g.name, cat: g.cat }); P.now = i; saveWho(); load(g.save); save();
+          document.body.classList.toggle('pats', S.set.pat); Sound.yay(5); Sound.meow(voice(g.cat), .2); go('home'); shout('Welcome back!', innerWidth / 2, innerHeight * .4, 36); rain(40);
+        } });
+    } });
+}
 function players() {
   modal(`<h2>Who's playing?</h2><div class="who2">${P.list.map((p, i) => `<button data-a="p" data-i="${i}" class="${i === P.now ? 'on' : ''}"><span>${face(p.cat)}</span><b>${esc(p.name || 'You')}</b><small>${points(i === P.now ? S : read(slot(p))).toLocaleString()} points</small></button>`).join('')}${P.list.length < 8 ? `<button data-a="new" class="add"><span>${stroke('M16 6V26M6 16H26')}</span><b>New player</b><small>Own save spot</small></button>` : ''}</div><button data-a="edit" class="plain">Change my name or cat</button>`, {
     p: b => { const i = +b.dataset.i; if (i !== P.now) become(i); Sound.meow(voice(me().cat)); if (!me().name) return naming(i, true); go('home'); const e = $('#me'); if (e) { const [x, y] = mid(e); shout(`Hi, ${me().name}!`, x + 40, y + 60, 28); burst(x, y, 'star', 8); } },
@@ -158,7 +218,8 @@ function players() {
 }
 function naming(i, first) {
   const old = P.list[i], isNew = !old || !old.name, cats = (old && i === P.now ? owned() : CATS.filter(c => !c.at)).map(c => c.id); let cat = old ? old.cat : cats[P.list.length % cats.length];
-  modal(`<h2>${isNew ? 'What should we call you?' : 'Change your look'}</h2><div class="face" id="nf">${face(cat)}</div><input id="nm" maxlength="12" placeholder="Your nickname" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Your nickname" value="${esc(old ? old.name : '')}"><p id="ne" role="alert"></p><p style="font-weight:600">Pick your cat</p><div class="picks">${cats.map(c => `<button data-a="c" data-c="${c}" class="${c === cat ? 'on' : ''}" aria-label="${CAT[c].name}">${face(c)}</button>`).join('')}</div><button class="big" data-a="ok">${isNew ? 'Let\'s play!' : 'Save'}</button>${first ? '' : '<button data-a="x" class="plain">Never mind</button>'}${!isNew && P.list.length > 1 ? '<button data-a="rm" class="plain" style="color:#a33">Remove this player</button>' : ''}<p style="font-size:14px">Names stay on this device.</p>`, {
+  modal(`<h2>${isNew ? 'What should we call you?' : 'Change your look'}</h2><div class="face" id="nf">${face(cat)}</div><input id="nm" maxlength="12" placeholder="Your nickname" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Your nickname" value="${esc(old ? old.name : '')}"><p id="ne" role="alert"></p><p style="font-weight:600">Pick your cat</p><div class="picks">${cats.map(c => `<button data-a="c" data-c="${c}" class="${c === cat ? 'on' : ''}" aria-label="${CAT[c].name}">${face(c)}</button>`).join('')}</div><button class="big" data-a="ok">${isNew ? 'Let\'s play!' : 'Save'}</button>${first ? '' : '<button data-a="x" class="plain">Never mind</button>'}${!isNew && P.list.length > 1 ? '<button data-a="rm" class="plain" style="color:#a33">Remove this player</button>' : ''}${isNew ? '<button data-a="bk" class="plain">I have a backup code</button>' : ''}<p style="font-size:14px">Names stay on this device.</p>`, {
+    bk: () => restore(() => naming(i, first)),
     x: () => shut(),
     c: b => { cat = b.dataset.c; $$('.picks button').forEach(x => x.classList.toggle('on', x === b)); $('#nf').innerHTML = face(cat); const f = $('#nf'); f.classList.remove('poke'); void f.offsetWidth; f.classList.add('poke'); Sound.meow(voice(cat)); },
     rm: () => modal(`<div class="face">${face(old.cat)}</div><h2>Remove ${esc(old.name)}?</h2><p>All their stars and cats go too.</p><button class="big moon" data-a="n">Keep ${esc(old.name)}</button><button class="big quiet" data-a="y">Remove</button>`, { n: shut, y: () => { const k = slot(old); P.list.splice(i, 1); P.now = 0; saveWho(); load(read(slot(me()))); if (k !== KEY) write(k, null); else write(KEY, null); go('home'); players(); } }),

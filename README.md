@@ -13,6 +13,8 @@ A fat-cat logic puzzle for phones. One cat per row, column and rug; no cats touc
 
 Players, their separate saves and the Top Cats scoreboard live only on the device. The other names on the board are made-up computer players and are labelled that way.
 
+Settings > Back up my game makes a code (letters and digits only) that restores one player's game on any device. Codes are checked value by value when read, so a broken or hand-made one can't harm a save.
+
 Progress is saved in the browser under `chonkdoku1`: keep that key and the level order, or old saves break.
 
 ## Hosting

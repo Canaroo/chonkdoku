@@ -3,7 +3,7 @@ const { chromium, devices } = require('playwright'), assert = require('assert'),
 (async () => {
   const b = await chromium.launch(), c = await b.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined }), p = await c.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
-  const w = t => p.waitForTimeout(t), shot = n => out && p.screenshot({ path: `${out}/p-${n}.png` }), url = 'file://' + require('path').join(__dirname, '../site/index.html');
+  const w = t => p.waitForTimeout(t), shot = n => out && p.screenshot({ path: `${out}/p-${n}.png` }), url = await require('./serve')();
   // someone who played before names existed
   await p.addInitScript(() => { if (!localStorage.chonkdoku1) localStorage.chonkdoku1 = JSON.stringify({ stars: { 0: 3, 1: 3, 2: 2 }, treats: 55, met: ['bean'], items: ['rug'], v: 2 }); });
   await p.goto(url); await w(500); await shot('name');
