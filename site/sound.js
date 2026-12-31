@@ -114,10 +114,9 @@ const Sound = (() => {
       f.type = 'bandpass'; f.Q.value = 4; f.frequency.setValueAtTime(700, s); f.frequency.linearRampToValueAtTime(1900, s + .13); f.frequency.linearRampToValueAtTime(600, s + .38);
       env(g, s, .06, .3, .42); o.connect(f); f.connect(g); g.connect(sfx); g.connect(room); o.start(s); o.stop(s + .45);
     },
-oops() {
-      if (!on()) return; if (play('boop', { rate: .82, v: .75 })) { play('boop', { rate: .62, v: .55, t: .14 }); squish(T(.05), .6, 1.6); }
-      else { squish(T(), 1.1, 1.8); rub(T(.12), .42, .4, 700, 130, 1.6); thump(T(.12), 170, 55, .4, .35); }
-      this.meow(.62, .34);
+oops() { // a gentle "uh-oh": two soft notes stepping down, on a cushion
+      if (!on()) return; squish(T(), .7, 1.6); thump(T(), 130, 70, .2, .22);
+      pluck(note(1) - 12, T(.05), .2); pluck(note(-1) - 12, T(.25), .2);
     },
     puff() { if (on()) rub(T(), .55, .3, 380, 2400, .6, 'bandpass', sfx, .12); },
     yay(n = 1) { if (!on()) return; const k = Math.min(n, 5); for (let i = 0; i < Math.min(2 + (k >> 1), 4); i++) pluck(note(k + 1 + i * 2), T(i * .075), .12, sfx, .7); if (n > 2) rub(T(), .35, .1, 2200, 6500, .8, 'bandpass', sfx, .1); if (n > 4) this.meow(1.3, .22); },
