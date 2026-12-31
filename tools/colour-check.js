@@ -1,0 +1,10 @@
+// Every pair of rug colours must stay apart, in normal and in simulated colour-blind sight, every rug needs its own pattern, and an X must show up on it.
+const fs = require('fs'), src = fs.readFileSync(__dirname + '/../site/game.js', 'utf8'), a = src.indexOf('const pat ='), RUGS = new Function(src.slice(a, src.indexOf('const shade', a)) + ';return RUGS')();
+const M = { normal: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 'red-blind': [[.152286, 1.052583, -.204868], [.114503, .786281, .099216], [-.003882, -.048116, 1.051998]], 'green-blind': [[.367322, .860646, -.227968], [.280085, .672501, .047413], [-.01182, .04294, .968881]], 'blue-blind': [[1.255528, -.076749, -.178779], [-.078411, .930809, .147602], [.004733, .691367, .3039]] };
+const lin = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4), mul = (m, v) => m.map(r => Math.max(0, r.reduce((s, x, i) => s + x * v[i], 0)));
+const lab = r => { const [l, m, s] = mul([[.4122214708, .5363325363, .0514459929], [.2119034982, .6806995451, .1073969566], [.0883024619, .2817188376, .6299787005]], r).map(Math.cbrt); return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s]; };
+const lum = h => { const [r, g, b] = lin(h); return .2126 * r + .7152 * g + .0722 * b; }, con = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+let ok = new Set(RUGS.map(r => r[2])).size === RUGS.length;
+for (const k in M) { let low = [99]; RUGS.forEach((a, i) => RUGS.slice(i + 1).forEach(b => { const d = 100 * Math.hypot(...lab(mul(M[k], lin(a[1]))).map((x, j) => x - lab(mul(M[k], lin(b[1])))[j])); if (d < low[0]) low = [+d.toFixed(1), a[0], b[0]]; })); console.log(k.padEnd(12), 'closest pair', ...low); if (low[0] < 7) ok = false; }
+const worst = RUGS.map(r => [+con(r[1], r[3]).toFixed(1), r[0]]).sort((a, b) => a[0] - b[0])[0]; console.log('faintest X', ...worst); if (worst[0] < 3) ok = false;
+console.log(ok ? 'colours ok' : 'COLOUR PROBLEM'); process.exit(ok ? 0 : 1);

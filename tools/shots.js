@@ -1,7 +1,7 @@
 const {chromium,devices}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
 (async()=>{const root=path.join(__dirname,'../site'),out=process.argv[2];fs.mkdirSync(out,{recursive:true});
 const ty={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
-const srv=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index.html':q.url.split('?')[0]);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':ty[path.extname(f)]});r.end(fs.readFileSync(f))}).listen(0);
+const srv=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index.html':q.url.split('?')[0]);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':ty[path.extname(f)]||'application/octet-stream'});r.end(fs.readFileSync(f))}).listen(0);
 const url='http://localhost:'+srv.address().port;
 const b=await chromium.launch(),ctx=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined}),pg=await ctx.newPage();const errs=[];
 pg.on('pageerror',e=>errs.push(e.message+' '+(e.stack||'').split('\n')[1]));

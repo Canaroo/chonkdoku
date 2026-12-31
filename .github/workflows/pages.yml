@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node tools/check.js && node tools/lesson-check.js && node tools/hint-check.js
+      - run: node tools/colour-check.js && node tools/check.js && node tools/lesson-check.js && node tools/hint-check.js
   deploy:
     needs: check
     runs-on: ubuntu-latest
