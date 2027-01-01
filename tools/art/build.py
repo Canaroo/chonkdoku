@@ -371,7 +371,7 @@ T={'icons':icons,'ground':berry,'seam':lambda:frame('seam','#fff3dc'),'seam-d':l
 for c in V['cats']:
     T['cat-'+c['id']+'-s']=lambda c=c:cat(c,0)
     T['eye-'+c['id']]=lambda c=c:eye(c)
-    if not c['id'].startswith('cpu-'): T['cat-'+c['id']]=lambda c=c:cat(c,1)
+    T['cat-'+c['id']]=lambda c=c:cat(c,1)
 for n in('tail','fur','face-d','face-l','belly','paws','tux','stripes','spots','patches','points','swirl','hearts','moon'): T['pet-'+n]=lambda n=n:petlayer(n,petparts()[n])
 for n in('dot','big','sleepy','happy','wink','lash','star'): T['eye-l-'+n]=lambda n=n:eye(dict(id='pet',eye=n,light=1),None,'l-'+n)
 for n in HOODS: T['wear-'+n]=lambda n=n:hoodie(n)

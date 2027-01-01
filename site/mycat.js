@@ -8,15 +8,15 @@ function cardHTML(d) {
   const items = d.closet.map(i => WEARS[i]).filter(Boolean), worn = Object.values(d.cat.pet?.wear || {}), show = [...items].sort((a, b) => worn.includes(b.id) - worn.includes(a.id) || b.cost - a.cost), nm = d.cat.name;
   return `<div class="adopt"><p class="cert">Certificate of Adoption</p><div class="who3"><div class="frame">${catSVG(d.cat)}</div><div><h2${Math.max(...nm.split(' ').map(w => w.length)) > 7 ? ' class="long"' : ''}>${nm}</h2><p>belongs to<br><b>${esc(d.owner)}</b></p>${d.day ? `<p class="day">Adopted ${longDay(d.day)}</p>` : ''}</div></div>
     <dl>${BITS.map((b, i) => `<div><dt>${b[0]}</dt><dd>${b[1][d.bits[i]] || b[1][0]}</dd></div>`).join('')}</dl>
-    <div class="facts"><div><b>${d.stars.toLocaleString()}</b>stars</div><div><b>#${d.rank}</b>Top Cats</div>${d.cats == null ? '' : `<div><b>${d.cats}/${CATS.length}</b>friends</div><div><b>${d.rooms}/${ROOMS.length}</b>rooms</div>`}</div>
-    <div class="has">${show.length ? show.slice(0, show.length > 6 ? 5 : 6).map(w => `<span title="${w.name}">${wearSVG(w)}</span>`).join('') + (show.length > 6 ? `<span class="more">+${show.length - 5}</span>` : '') : `<i>${d.cpu ? 'One of a kind' : 'No outfits yet'}</i>`}</div>
+    <div class="facts"><div><b>${d.stars.toLocaleString()}</b>stars</div>${d.rank === '?' ? '' : `<div><b>#${d.rank}</b>Top Cats</div>`}${d.cats == null ? '' : `<div><b>${d.cats}/${CATS.length}</b>friends</div><div><b>${d.rooms}/${ROOMS.length}</b>rooms</div>`}</div>
+    <div class="has">${show.length ? show.slice(0, show.length > 6 ? 5 : 6).map(w => `<span title="${w.name}">${wearSVG(w)}</span>`).join('') + (show.length > 6 ? `<span class="more">+${show.length - 5}</span>` : '') : `<i>No outfits yet</i>`}</div>
     <div class="stamp" aria-hidden="true">${pic('paw')}<b>Adopted</b></div></div>`;
 }
 // Everything a card needs, from a save. s = the save, p = the player it belongs to.
 const cardOf = (s, p, rank) => ({ cat: s.pet ? { id: 'pet', name: s.pet.name, pet: s.pet } : CAT[p.cat], owner: p.name || 'You', day: s.pet?.day, bits: s.pet?.bits || [0, 0, 0], stars: sum(s.stars) + sum(s.daily), rank, cats: CATS.filter(c => !c.at).length + (s.met || []).length, rooms: 1 + (s.doors || []).length, closet: s.closet || [] });
 function showCard(x, rank) { // from the Top Cats board
   if (x.me) return S.pet ? go('me') : go('me', 'adopt');
-  const i = RIVALS.indexOf(x), d = x.cpu ? { cat: { ...x.cat, name: x.name }, owner: 'the computer', bits: [i * 3 % 10, i * 7 % 10, (i * 9 + 4) % 10], cpu: 1, stars: x.pts / 100, rank, closet: [] } : cardOf(read(slot(x.player)) || fresh(), x.player, rank);
+  const d = x.player ? cardOf(read(slot(x.player)) || fresh(), x.player, posn(rank)) : { cat: x.pet ? x.cat : CAT[x.cat], owner: x.name, day: x.pet?.day, bits: x.pet?.bits || [0, 0, 0], stars: x.stars, rank: posn(rank), cats: x.cats, rooms: x.rooms, closet: x.closet };
   modal(`${cardHTML(d)}<button class="big moon" data-a="x">Done</button>`, { x: shut }); $('.card', over).classList.add('paper'); Sound.meow(.9);
 }
 
@@ -43,7 +43,7 @@ function myCatView(tab = catTab) {
 }
 function cardPage() {
   const b = $('.mb'), nm = S.pet.name, home = () => ROOMS.find(m => m.id === S.pet.home); b.classList.add('scroll');
-  b.innerHTML = `${cardHTML(cardOf(S, me(), rankOf()))}<div class="cbtn"><button class="big" id="dr2">Dress up</button><button class="big moon" id="hm2">Lives in the ${home().tab}</button></div><button class="plain" id="swp">Switch or add a player</button>`;
+  b.innerHTML = `${cardHTML(cardOf(S, me(), Online.known() ? posn(rankOf()) : '?'))}<div class="cbtn"><button class="big" id="dr2">Dress up</button><button class="big moon" id="hm2">Lives in the ${home().tab}</button></div><button class="plain" id="swp">Switch or add a player</button>`;
   $('#dr2').onclick = () => go('me', 'closet'); $('#swp').onclick = players; $('.frame').onpointerdown = () => poke($('.frame'), 'me');
   $('#hm2').onclick = () => {
     const open = ROOMS.filter(m => isOpen(m.id));

@@ -2,24 +2,24 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "groups": {
-      "$group": {
-        ".read": "auth != null && $group.matches(/^[A-HJKMNP-Z2-9]{6}$/)",
-        "$member": {
-          ".write": "auth != null && $group.matches(/^[A-HJKMNP-Z2-9]{6}$/) && $member.beginsWith(auth.uid + '-') && $member.length <= 60",
-          ".validate": "newData.hasChildren(['n', 'l', 'd', 'w', 'm', 'r', 'f', 't'])",
-          "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 12" },
-          "l": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300 && newData.val() % 1 == 0" },
-          "d": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0 && newData.val() <= ((now - 1767225600000) / 86400000 + 2) * 3" },
-          "w": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20000 && newData.val() % 1 == 0" },
-          "m": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 200 && newData.val() % 1 == 0" },
-          "r": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 20 && newData.val() % 1 == 0" },
-          "f": { ".validate": "newData.isString() && newData.val().length <= 20" },
-          "c": { ".validate": "newData.isString() && newData.val().length <= 1500" },
-          "k": { ".validate": "newData.isString() && newData.val().length <= 600" },
-          "t": { ".validate": "newData.val() == now" },
-          "$other": { ".validate": false }
-        }
+    "board": {
+      ".indexOn": ["p"],
+      ".read": "query.orderByChild == 'p' && query.limitToLast <= 50",
+      "$player": {
+        ".write": "auth != null && $player.beginsWith(auth.uid + '-') && $player.length <= 60",
+        ".validate": "newData.hasChildren(['n', 'p', 'l', 'd', 'w', 'm', 'r', 'f', 't'])",
+        "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 12" },
+        "p": { ".validate": "newData.isNumber() && newData.val() == (newData.parent().child('l').val() + newData.parent().child('d').val()) * 100 + newData.parent().child('w').val() * 50" },
+        "l": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300 && newData.val() % 1 == 0" },
+        "d": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0 && newData.val() <= ((now - 1767225600000) / 86400000 + 2) * 3" },
+        "w": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0 && newData.val() <= ((now - 1796083200000) / 86400000 + 2) * 50" },
+        "m": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 200 && newData.val() % 1 == 0" },
+        "r": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 20 && newData.val() % 1 == 0" },
+        "f": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "c": { ".validate": "newData.isString() && newData.val().length <= 1500" },
+        "k": { ".validate": "newData.isString() && newData.val().length <= 600" },
+        "t": { ".validate": "newData.val() == now" },
+        "$other": { ".validate": false }
       }
     }
   }

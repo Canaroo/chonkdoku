@@ -26,15 +26,15 @@ Rooms, furniture and prices are in `site/room.js` (drawings for the newer pieces
 - **Treats:** what everything pays is `PAY` in `site/game.js`. `node tools/economy-check.js` adds up all prices and payments; run it after changing any.
 - `node tools/mycat-check.js <folder>` makes, dresses and moves a cat, then checks every screen on four phone sizes for cut-off words and small or covered buttons.
 
-## Friends groups (online)
+## Top Cats (the public scoreboard)
 
-`site/online.js` shares a nickname, cat and scores with people who have the same join code. It uses a free Firebase project: Anonymous sign-in and a Realtime Database. Nothing is sent until a player makes or joins a group.
+`site/online.js` shows the top 50 players to anyone who opens Top Cats. It uses a free Firebase project: Anonymous sign-in and a Realtime Database. Looking sends nothing about the player. Their nickname, cat and scores only go up after they tap Join, and Leave takes them down. There are no computer players.
 
 - **Who may do what** is decided by `database.rules.json`. After changing it, paste it into Firebase console > Realtime Database > Rules > Publish. `node tools/rules-check.js <emulator.jar>` tries it on Google's emulator first.
-- `node tools/online-check.js <folder> [emulator.jar]` plays through groups on pretend phones without touching the real database.
-- **To remove an entry by hand,** open the group under `groups` in the Firebase console's Data tab and delete it.
+- `node tools/online-check.js <folder> [emulator.jar]` plays through the scoreboard on pretend phones without touching the real database.
+- **To remove an entry by hand,** open `board` in the Firebase console's Data tab, find the nickname (`n`) and delete that entry. It comes back if that player scores again.
 
-Players, their separate saves and the Top Cats scoreboard live only on the device, apart from what a friends group shares. The other names on the board are made-up computer players and are labelled that way.
+Players on the same device show up on that device's board even if they haven't joined; only they can see that. Their separate saves stay on the device.
 
 Settings > Back up my game makes a code (letters and digits only) that restores one player's game on any device. Codes are checked value by value when read, so a broken or hand-made one can't harm a save.
 
