@@ -823,7 +823,7 @@ if ('serviceWorker' in navigator && (location.hostname.endsWith('.github.io') ||
   freshen = () => { if (!ready || !calm()) return; ready = false; save(); try { sessionStorage.setItem('chonkdoku-new', screen + ' ' + ($('.page')?.scrollTop | 0)); } catch {} location.reload(); };
   sw.addEventListener('controllerchange', () => { if (had) { ready = true; freshen(); } });
   // The new one can't take over while the old one is still fetching something (a slow song, say): from a quiet page, tell it to let go.
-  const unstick = () => { if (!had || ready || !reg?.waiting || !calm()) held = 0; else if (++held > 3) { held = 0; reg.active?.postMessage('let go'); } };
+  const unstick = () => { if (!had || ready || !reg?.waiting || !calm()) held = 0; else if (++held > 3) { held = 0; reg.active?.postMessage('let go'); reg.waiting.postMessage('your turn'); } };
   setInterval(() => { freshen(); unstick(); }, 1000); // a closed pop-up is a good moment too
   const look = () => { if (!reg || Date.now() - last < 2e4) return; last = Date.now(); reg.update().catch(() => {}); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); }); addEventListener('online', look);

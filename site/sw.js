@@ -6,7 +6,7 @@ const FILES = ['./', 'style.css', 'engine.js', 'levels.js', 'cats.js', 'sound.js
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(async () => { if (!await caches.has(PICS)) { const c = await caches.open(PICS); try { await c.addAll(ART.map(f => `art/${f}?${ART_V}`)); } catch (x) { await caches.delete(PICS); throw x; } } })); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('chonkdoku-') && x !== V && x !== FONTS && x !== MUSIC && x !== PICS).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 let out = new AbortController(); // everything being fetched right now; the page says 'let go' when that is holding up a new version
-self.addEventListener('message', e => { if (e.data === 'let go') { out.abort(); out = new AbortController(); } });
+self.addEventListener('message', e => { if (e.data === 'let go') { out.abort(); out = new AbortController(); } if (e.data === 'your turn') e.waitUntil(self.skipWaiting()); });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url), font = /^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
