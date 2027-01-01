@@ -112,7 +112,7 @@ def petparts():
     def moonmark(C): piece(C,np.minimum(P(C,'M55 18C44 17 43 30 54 30C48 28 48 20 55 18Z'),P(C,BODY)),WH,'felt',R=1.8,sh=.25,drop=.5,fuzz=.5); [piece(C,F(C,poly(STAR,ox+x,oy+y,k)),WH,'felt',R=1.5,sh=.25,drop=.4,fuzz=.4) for x,y,k in((8,60,.32),(82,62,.32),(12,74,.24),(80,74,.24))]
     return dict(tail=tail,fur=fur,**{'face-d':face(INK),'face-l':face('#fff1dc')},belly=belly,paws=paws,tux=tux,stripes=stripes,spots=spots,patches=patches,points=points,swirl=swirl,hearts=hearts,moon=moonmark)
 # Hoodies are cut to the cat's own shape and go on under its paws; the words are part of the picture.
-HOODS={'hood1':dict(col='#2b2933',rim='#403d4b',lines=[('UNDERTAIL',78.5,12.8)],ink='#ffffff'),'hood2':dict(col='#5b3f9e',rim='#7657bd',lines=[('Mystical',71,11.6),('Meow-gical',81.5,11.6)],ink='#ffe88a',magic=1)}
+HOODS={'hood1':dict(col='#2b2933',rim='#403d4b',lines=[('Delta-purr',78.5,13.4)],ink='#ffffff'),'hood2':dict(col='#5b3f9e',rim='#7657bd',lines=[('Mystical',71,11.6),('Meow-gical',81.5,11.6)],ink='#ffe88a',magic=1)}
 def hoodie(k):
     h=HOODS[k]; ox,oy=6,8; P=lambda C,d:F(C,poly(d,ox,oy)); st=PS
     def draw(C):

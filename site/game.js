@@ -6,7 +6,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 // ---------- saved progress ----------
 const KEY = 'chonkdoku1', WHO = 'chonkdoku-players';
-const VERSION = '3.4'; // shown on the home screen
+const VERSION = '3.5'; // shown on the home screen
 const fresh = () => ({ stars: {}, treats: 0, items: [], seen: { pats: 1 }, daily: {}, room: ['biscuit', 'dumpling', 'mochi'], met: [], cur: {}, nap: 0, napw: 0, shown: 0, homes: {}, doors: [], spot: {}, run: 0, last: '', pet: null, closet: [], v: 2, set: { snd: true, mus: true, auto: false, pat: true, buzz: true } });
 const S = fresh();
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -817,12 +817,14 @@ function welcomeBack() {
 // the old one, then the page reloads by itself, but only from a quiet page (and back to the
 // same spot on it): never in the middle of a puzzle, a room, a pop-up, a name or a scroll.
 if ('serviceWorker' in navigator && (location.hostname.endsWith('.github.io') || location.search === '?sw')) (async () => {
-  const sw = navigator.serviceWorker, had = !!sw.controller; let ready = false, last = 0, reg;
+  const sw = navigator.serviceWorker, had = !!sw.controller; let ready = false, last = 0, held = 0, reg;
   let touched = 0; for (const e of ['pointerdown', 'pointermove', 'scroll', 'wheel', 'keydown']) addEventListener(e, () => { touched = Date.now(); }, { capture: true, passive: true });
   const calm = () => (screen === 'home' || ['levels', 'cats', 'tricks'].includes(screen) && Date.now() - touched > 1500) && saveOk && (!over.innerHTML || !!$('.who2,.wb', over));
   freshen = () => { if (!ready || !calm()) return; ready = false; save(); try { sessionStorage.setItem('chonkdoku-new', screen + ' ' + ($('.page')?.scrollTop | 0)); } catch {} location.reload(); };
   sw.addEventListener('controllerchange', () => { if (had) { ready = true; freshen(); } });
-  setInterval(() => freshen(), 1000); // a closed pop-up is a good moment too
+  // The new one can't take over while the old one is still fetching something (a slow song, say): from a quiet page, tell it to let go.
+  const unstick = () => { if (!had || ready || !reg?.waiting || !calm()) held = 0; else if (++held > 3) { held = 0; reg.active?.postMessage('let go'); } };
+  setInterval(() => { freshen(); unstick(); }, 1000); // a closed pop-up is a good moment too
   const look = () => { if (!reg || Date.now() - last < 2e4) return; last = Date.now(); reg.update().catch(() => {}); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); }); addEventListener('online', look);
   try {
